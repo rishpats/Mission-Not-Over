@@ -1,6 +1,6 @@
 {
-  "summary": "Revised implementation plan for ThesisOS under 04. THE MISSION FILES incorporating the eight final refinements: preserving the 01 -> 02 -> 04 -> 05 -> 03 walkthrough sequence, classifying visual prototype screens conservatively under IN DEVELOPMENT unless verified working, keeping ThesisOS visibly labelled IN PROGRESS, adding the 5-part product-development narrative, associating all financial figures strictly with the displayed prototype (not investment advice), and preserving uncropped screenshot dimensions.",
-  "updatedAt": "2026-11-03T21:58:46.024920549Z",
+  "summary": "Implementation plan for connecting the two original case competition presentations (/assets/case-decks/ep-biocomposites.pdf — THE BUSINESS UNDER THE NUMBERS and /assets/case-decks/fancode.pdf — TURNING VIEWERS INTO FANS) into two separate editorial showcases under 04. THE MISSION FILES with embedded PDF previews, OPEN ORIGINAL DECK and DOWNLOAD PDF buttons, mobile fallbacks, and strict non-implementation disclaimers.",
+  "updatedAt": "2026-11-03T22:06:04.864235667Z",
   "requestFeedback": true,
   "userFacing": true
 }
