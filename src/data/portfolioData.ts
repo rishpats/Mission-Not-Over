@@ -392,27 +392,130 @@ export const ASSAM_GOVT_DATA = {
   statement: 'Further details of the engagement and specific contributions are confidential.',
 };
 
+export interface ThesisOsScreenshotItem {
+  id: string;
+  stepCode: string;
+  moduleLabel: string;
+  buildStatus: string;
+  title: string;
+  caption: string;
+  prototypeNote: string;
+  src: string;
+}
+
 export const THESIS_OS_DATA = {
   name: 'ThesisOS',
   statusBadge: 'IN PROGRESS',
-  tagline: 'A structured research, synthesis, and argument-tracking workspace currently under active development.',
+  tagline:
+    'An in-progress personal equity research and valuation terminal prototype built to unify financial diagnostics, DCF scenario modeling, and filing disclosure retrieval.',
   description:
-    'ThesisOS is an in-progress personal build—not a completed commercial release. To maintain transparency, capabilities are separated strictly into what is currently working, what is actively in development, and what is planned next.',
+    'ThesisOS is an active personal software build—not a completed commercial product. Appearance in a screenshot does not imply full production readiness: baseline UI and deterministic calculations are distinguished below from prototype workflows still in development.',
+  prototypeDisclaimer:
+    'PROTOTYPE NOTICE: All financial figures, WACC/growth inputs, and implied fair-value outputs displayed in the screenshots below belong strictly to the ThesisOS prototype environment using sample historical data (TCS, Infosys). Nothing shown constitutes financial advice or an investment recommendation.',
+  narrative: [
+    {
+      code: '01 · THE PROBLEM I WANTED TO SOLVE',
+      title: 'The Problem I Wanted to Solve',
+      body: 'When studying listed companies, fundamental research often fragments across separate annual report PDFs, disconnected spreadsheet tabs, and ad-hoc notes—making it difficult to keep valuation assumptions tied to primary disclosures.',
+    },
+    {
+      code: '02 · WHY I STARTED BUILDING THESISOS',
+      title: 'Why I Started Building ThesisOS',
+      body: 'I started building ThesisOS to see if I could design and prototype a single structured workspace where historical statement diagnostics, transparent DCF assumptions, and cited filing passages sit side by side.',
+    },
+    {
+      code: '03 · WHAT I HAVE IMPLEMENTED',
+      title: 'What I Have Implemented',
+      body: 'I have implemented the multi-module terminal layout, sidebar navigation, sample company switching (TCS and Infosys), historical financial chart rendering, and client-side deterministic FCFF DCF sliders and WACC × terminal growth sensitivity matrices.',
+    },
+    {
+      code: '04 · WHAT I AM DEVELOPING',
+      title: 'What I Am Developing',
+      body: 'I am actively developing and refining the Filings Intelligence prototype (session PDF upload and deterministic TF-IDF passage retrieval), provenance verification across multi-year disclosures, and the Research Memo synthesis view.',
+    },
+    {
+      code: '05 · WHAT I PLAN TO BUILD NEXT',
+      title: 'What I Plan to Build Next',
+      body: 'Next, I plan to expand coverage beyond the initial sample companies, build automated exchange filing ingestion, and add deeper peer comparable benchmarking.',
+    },
+  ],
+  screenshots: [
+    {
+      id: 'thesisos-step-01',
+      stepCode: 'STEP 01 / 05',
+      moduleLabel: 'MODULE 02 · FINANCIAL ANALYSIS',
+      buildStatus: 'IMPLEMENTED BASELINE · SAMPLE DATA',
+      title: 'Historical Financial Statements & Quality Diagnostics',
+      caption:
+        'Displays consolidated revenue, EBITDA, PAT, and margin trajectories alongside cash-flow conversion and capital efficiency (ROE/ROCE) charts for the selected sample company.',
+      prototypeNote:
+        'Prototype output using sample consolidated historical data for Tata Consultancy Services Limited; not an investment recommendation.',
+      src: '/assets/thesisos/screenshots/thesisos-01.png',
+    },
+    {
+      id: 'thesisos-step-02',
+      stepCode: 'STEP 02 / 05',
+      moduleLabel: 'MODULE 03 · VALUATION LAB (INPUTS)',
+      buildStatus: 'PROTOTYPE · IN DEVELOPMENT',
+      title: 'Deterministic Valuation Laboratory — Forecast & WACC / CAPM Inputs',
+      caption:
+        'Interactive parameter controls for 5-year revenue growth, target EBIT margin, effective tax rate, capex intensity, CAPM cost of equity inputs, and dated reference market price.',
+      prototypeNote:
+        'Illustrative prototype slider parameters and implied fair-value outputs for testing deterministic FCFF calculations only.',
+      src: '/assets/thesisos/screenshots/thesisos-02.png',
+    },
+    {
+      id: 'thesisos-step-03',
+      stepCode: 'STEP 03 / 05',
+      moduleLabel: 'MODULE 03 · VALUATION LAB (SENSITIVITY)',
+      buildStatus: 'PROTOTYPE · IN DEVELOPMENT',
+      title: 'Enterprise-to-Equity Bridge & DCF Sensitivity Matrix (TCS)',
+      caption:
+        'Maps enterprise value and net debt to implied equity value per share, paired with a WACC vs. terminal growth rate sensitivity matrix across a 5×5 parameter grid.',
+      prototypeNote:
+        'Prototype valuation matrix shown strictly to demonstrate model mechanics on sample TCS inputs; not financial advice.',
+      src: '/assets/thesisos/screenshots/thesisos-04.png',
+    },
+    {
+      id: 'thesisos-step-04',
+      stepCode: 'STEP 04 / 05',
+      moduleLabel: 'MODULE 03 · MULTI-COMPANY SWITCH',
+      buildStatus: 'PROTOTYPE · IN DEVELOPMENT',
+      title: 'Covered Company Context Switch (Infosys Limited)',
+      caption:
+        'Switching the covered company selector to INFY — Infosys Limited updates the enterprise-to-equity bridge table and recalculates the WACC vs. terminal growth DCF sensitivity heatmap.',
+      prototypeNote:
+        'Prototype multi-company state switch using sample Infosys Limited inputs; not an investment recommendation.',
+      src: '/assets/thesisos/screenshots/thesisos-05.png',
+    },
+    {
+      id: 'thesisos-step-05',
+      stepCode: 'STEP 05 / 05',
+      moduleLabel: 'MODULE 04 · FILINGS INTELLIGENCE',
+      buildStatus: 'PROTOTYPE · IN DEVELOPMENT',
+      title: 'Filings Intelligence & Traceable Evidence Retrieval Interface',
+      caption:
+        'Prototype interface for querying annual report disclosures using deterministic TF-IDF retrieval, displaying ranked passage matches with page/source provenance and session PDF upload controls.',
+      prototypeNote:
+        'Visual and functional prototype currently in development; retrieval currently operates over curated sample disclosures.',
+      src: '/assets/thesisos/screenshots/thesisos-03.png',
+    },
+  ] satisfies ThesisOsScreenshotItem[],
   columns: {
     working: [
-      'Core workspace layout and document organization shell',
-      'Structured note capture and source citation card formatting',
-      'Local state persistence for draft research threads',
+      'Multi-module terminal UI shell (Company Overview, Financial Analysis, Valuation Lab, Filings Intelligence, Research Memo)',
+      'Covered company selector state switching between initial sample datasets (TCS and Infosys)',
+      'Historical financial chart views and client-side deterministic FCFF DCF sensitivity matrix calculations',
     ],
     inDevelopment: [
-      'Cross-reference linking between primary sources and thesis claims',
-      'Outline-to-draft split view for rapid section assembly',
-      'Export formatting for structured markdown and briefing memos',
+      'Valuation Lab scenario refinement, reverse DCF calibration, and peer comparable table integration',
+      'Filings Intelligence session-memory PDF upload parsing and expanded TF-IDF passage retrieval',
+      'Forensic & Provenance Ledger verification and structured Research Memo compilation',
     ],
     planned: [
-      'Automated bibliography validation and dead-link checks',
-      'Timeline visualization for historical or longitudinal case data',
-      'Keyboard-first command palette for rapid source retrieval',
+      'Expanded NSE/BSE company coverage universe beyond the initial prototype companies',
+      'Automated exchange filing ingestion and scheduled fundamental dataset updates',
+      'Longitudinal valuation multiple tracking and exportable analyst briefing packets',
     ],
   },
 };

@@ -34,6 +34,7 @@ import { BrandEngineBlaq } from './components/BrandEngineBlaq';
 import { SectionShell } from './components/SectionShell';
 import { PhotoGallery } from './components/PhotoGallery';
 import { PdfDossierCard } from './components/PdfDossierCard';
+import { ThesisOsWalkthrough } from './components/ThesisOsWalkthrough';
 import { Challenge48Hour } from './components/Challenge48Hour';
 
 function PortfolioShell() {
@@ -149,69 +150,8 @@ function PortfolioShell() {
           technicalAnnotation="IN-PROGRESS BUILD & ORIGINAL CASE PROPOSALS"
         >
           <div className="space-y-16">
-            {/* 4A. ThesisOS — IN PROGRESS with WORKING / IN DEVELOPMENT / PLANNED */}
-            <div className="bg-[#252F28]/45 border border-[#778568]/35 p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <span className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em]">
-                  SYSTEM BUILD · STATUS: {THESIS_OS_DATA.statusBadge}
-                </span>
-                <span className="font-mono text-[11px] text-[#A9AA9D]">
-                  ACTIVE PERSONAL SOFTWARE PROJECT
-                </span>
-              </div>
-
-              <h3 className="font-serif text-3xl sm:text-4xl text-[#E7E6D9] mb-2">
-                {THESIS_OS_DATA.name} — {THESIS_OS_DATA.statusBadge}
-              </h3>
-              <p className="font-sans text-sm font-medium text-[#E7E6D9]/90 mb-2 max-w-3xl">
-                {THESIS_OS_DATA.tagline}
-              </p>
-              <p className="font-sans text-sm text-[#A9AA9D] leading-relaxed mb-8 max-w-3xl">
-                {THESIS_OS_DATA.description}
-              </p>
-
-              {/* 3-Column Feature State Breakdown */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t border-[#778568]/25">
-                {/* WORKING */}
-                <div className="bg-[#111614] border border-[#778568]/30 p-5">
-                  <div className="font-mono text-[11px] text-[#E7E6D9] mb-3 pb-2 border-b border-[#778568]/25 flex items-center justify-between">
-                    <span>01 · WORKING</span>
-                    <span className="text-[#778568]">VERIFIED</span>
-                  </div>
-                  <ul className="space-y-2.5 font-sans text-sm text-[#A9AA9D] leading-relaxed">
-                    {THESIS_OS_DATA.columns.working.map((item, idx) => (
-                      <li key={idx}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* IN DEVELOPMENT */}
-                <div className="bg-[#111614] border border-[#C38A42]/45 p-5">
-                  <div className="font-mono text-[11px] text-[#C38A42] mb-3 pb-2 border-b border-[#778568]/25 flex items-center justify-between">
-                    <span>02 · IN DEVELOPMENT</span>
-                    <span>ACTIVE BUILD</span>
-                  </div>
-                  <ul className="space-y-2.5 font-sans text-sm text-[#E7E6D9]/90 leading-relaxed">
-                    {THESIS_OS_DATA.columns.inDevelopment.map((item, idx) => (
-                      <li key={idx}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* PLANNED */}
-                <div className="bg-[#111614] border border-[#778568]/30 p-5">
-                  <div className="font-mono text-[11px] text-[#A9AA9D] mb-3 pb-2 border-b border-[#778568]/25 flex items-center justify-between">
-                    <span>03 · PLANNED</span>
-                    <span>ROADMAP</span>
-                  </div>
-                  <ul className="space-y-2.5 font-sans text-sm text-[#A9AA9D] leading-relaxed">
-                    {THESIS_OS_DATA.columns.planned.map((item, idx) => (
-                      <li key={idx}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
+            {/* 4A. ThesisOS — IN PROGRESS Product Walkthrough & Capability Breakdown */}
+            <ThesisOsWalkthrough />
 
             {/* 4B. EP Biocomposites & FanCode Case Study Presentation Decks */}
             <div className="space-y-6">
