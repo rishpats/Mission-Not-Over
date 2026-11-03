@@ -12,6 +12,8 @@ interface SectionShellProps {
 /**
  * Reusable section shell with scroll-mt-24 offset so the fixed top telemetry bar
  * never overlaps section headings when jumping via anchor links.
+ * Uses Instrument Serif for generous editorial headings, Manrope for lead descriptions,
+ * and IBM Plex Mono for small technical labels.
  */
 export function SectionShell({
   id,
@@ -25,28 +27,30 @@ export function SectionShell({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="scroll-mt-24 py-16 sm:py-24 border-b border-[#778568]/30"
+      className="scroll-mt-24 py-20 sm:py-28 border-b border-[#778568]/30"
     >
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
-        {/* Section Header */}
-        <div className="mb-12 pb-6 border-b border-[#778568]/25 flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div className="font-mono text-xs text-[#C38A42] tracking-wider mb-2">
-              SECTION {index} {technicalAnnotation ? `· ${technicalAnnotation}` : ''}
+      <div className="max-w-[1360px] mx-auto px-5 sm:px-10">
+        {/* Editorial Chapter Header */}
+        <div className="mb-14 sm:mb-16 pb-8 border-b border-[#778568]/30 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+          <div className="lg:col-span-8">
+            <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.18em] mb-3">
+              CHAPTER {index} {technicalAnnotation ? `· ${technicalAnnotation}` : ''}
             </div>
             <h2
               id={`${id}-heading`}
-              className="font-serif text-3xl sm:text-4xl text-[#E7E6D9] tracking-tight text-balance"
+              className="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.04] text-[#E7E6D9] tracking-tight text-balance"
             >
-              {index}. {title}
+              {title}
             </h2>
           </div>
-          <p className="text-sm text-[#A9AA9D] max-w-md md:text-right leading-relaxed">
-            {subtitle}
-          </p>
+          <div className="lg:col-span-4 lg: flex lg:justify-end">
+            <p className="font-sans text-sm sm:text-[15px] text-[#A9AA9D] max-w-md leading-relaxed">
+              {subtitle}
+            </p>
+          </div>
         </div>
 
-        {/* Section Body */}
+        {/* Section Content */}
         <div>{children}</div>
       </div>
     </section>
