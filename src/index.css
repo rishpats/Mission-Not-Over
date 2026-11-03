@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "DM Serif Display", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-charcoal: #111614;
+  --color-olive: #252F28;
+  --color-ivory: #E7E6D9;
+  --color-stone: #A9AA9D;
+  --color-amber: #C38A42;
+  --color-muted-green: #778568;
+}
+
+@layer base {
+  :root {
+    --bg-charcoal: #111614;
+    --bg-olive: #252F28;
+    --text-ivory: #E7E6D9;
+    --text-stone: #A9AA9D;
+    --accent-amber: #C38A42;
+    --border-green: #778568;
+  }
+
+  html {
+    background-color: #111614;
+    color: #E7E6D9;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Custom accessible range slider styling for audio scrubbers */
+input[type="range"].flight-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].flight-scrubber::-webkit-slider-runnable-track {
+  height: 4px;
+  background: rgba(119, 133, 104, 0.35);
+  border-radius: 2px;
+}
+
+input[type="range"].flight-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  background-color: #C38A42;
+  height: 14px;
+  width: 14px;
+  border-radius: 2px;
+  border: 1px solid #E7E6D9;
+}
+
+input[type="range"].flight-scrubber:focus-visible {
+  outline: 2px solid #C38A42;
+  outline-offset: 4px;
+}

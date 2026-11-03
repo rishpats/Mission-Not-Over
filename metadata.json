@@ -1,0 +1,6 @@
+{
+  "name": "MISSION NOT OVER — THE FLIGHT RECORDER",
+  "description": "Personal documentary portfolio and institutional flight recorder of Rishit Pathania.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
