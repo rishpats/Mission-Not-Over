@@ -14,22 +14,27 @@ Place your actual media files in the folders below. The portfolio references the
 - `public/assets/audio/log-005.mp3` — LOG 005 — A DIFFERENT MISSION
 
 ## 2. BLAQ Water — THE BRAND ENGINE (`public/assets/blaq-water/`)
-- **Featured 5-Slide Myth-Busting Carousel (`public/assets/blaq-water/carousel/`)**:
-  - `public/assets/blaq-water/carousel/slide-01.jpg`
-  - `public/assets/blaq-water/carousel/slide-02.jpg`
-  - `public/assets/blaq-water/carousel/slide-03.jpg`
-  - `public/assets/blaq-water/carousel/slide-04.jpg`
-  - `public/assets/blaq-water/carousel/slide-05.jpg`
+- **Two Separate Carousel Campaigns (`public/assets/blaq-water/carousel/`)**:
+  - **Campaign 01 (`HOT TAKE`)**:
+    - `public/assets/blaq-water/carousel/campaign-01/original.pdf`
+    - `public/assets/blaq-water/carousel/campaign-01/slide-01.png`, `slide-02.png`, `slide-03.png`
+  - **Campaign 02 (`MYTH-BUSTING SERIES`)**:
+    - `public/assets/blaq-water/carousel/campaign-02/original.pdf`
+    - `public/assets/blaq-water/carousel/campaign-02/slide-01.png` through `slide-05.png`
 - **Instagram Reel Showcase (`public/assets/blaq-water/instagram-reels/`)**:
-  - `public/assets/blaq-water/instagram-reels/reel-01.mp4`
-  - `public/assets/blaq-water/instagram-reels/reel-01-poster.jpg` *(optional poster frame)*
-- **Instagram Creative Archive (`public/assets/blaq-water/instagram-creatives/`)**:
-  - Supports 3 to 5 actual files dynamically (`ig-01.jpg` through `ig-05.jpg`) without showing empty slots.
-- **LinkedIn Work (`public/assets/blaq-water/linkedin/`)**:
-  - Supports genuine LinkedIn samples dynamically (`li-01.jpg` through `li-05.jpg`). Automatically hidden if none are supplied.
+  - `public/assets/blaq-water/instagram-reels/reel-01.mp4` *(optional poster: `reel-01-poster.png`)*
+  - `public/assets/blaq-water/instagram-reels/reel-02.mp4` *(optional poster: `reel-02-poster.png`)*
+  - `public/assets/blaq-water/instagram-reels/reel-03.mp4` *(optional poster: `reel-03-poster.png`)*
+- **Instagram Static Creatives (`public/assets/blaq-water/instagram-creatives/`)**:
+  - `public/assets/blaq-water/instagram-creatives/ig-01.png`
+  - `public/assets/blaq-water/instagram-creatives/ig-02.png`
+  - `public/assets/blaq-water/instagram-creatives/ig-03.png`
+  - `public/assets/blaq-water/instagram-creatives/ig-04.png`
+- **LinkedIn Content (`public/assets/blaq-water/linkedin/`)**:
+  - `public/assets/blaq-water/linkedin/li-01.png`
+  - `public/assets/blaq-water/linkedin/li-02.png`
 - **The Content Process (`public/assets/blaq-water/process/`)**:
-  - `public/assets/blaq-water/process/content-calendar.jpg` *(optional, hidden in production if absent)*
-  - `public/assets/blaq-water/process/publishing-tracker.jpg` *(optional, hidden in production if absent)*
+  - `public/assets/blaq-water/process/content-calendar.png` *(optional, hidden in production if absent)*
 
 ## 3. United Way Photographs (`public/assets/images/united-way/`)
 - `public/assets/images/united-way/uw-01.jpg`

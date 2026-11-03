@@ -101,27 +101,20 @@ function PortfolioShell() {
             {/* 3A. THE BRAND ENGINE — BLAQ WATER */}
             <BrandEngineBlaq />
 
-            {/* 3B. UNITED WAY */}
+            {/* 3B. UNITED WAY — BEYOND THE SPREADSHEET */}
             <div className="space-y-6 pb-14 border-b border-[#778568]/25">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div>
-                  <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] mb-1.5">
-                    OPERATOR FILE 03.B · {UNITED_WAY_DATA.roleLabel.toUpperCase()}
-                  </div>
-                  <h3 className="font-serif text-3xl sm:text-4xl text-[#E7E6D9]">
-                    {UNITED_WAY_DATA.title}
-                  </h3>
+              <div>
+                <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] mb-1.5">
+                  OPERATOR FILE 03.B · {UNITED_WAY_DATA.roleLabel.toUpperCase()}
                 </div>
-                <p className="font-sans text-sm text-[#A9AA9D] max-w-xl leading-relaxed">
-                  {UNITED_WAY_DATA.summary}
-                </p>
+                <h3 className="font-serif text-3xl sm:text-4xl text-[#E7E6D9]">
+                  {UNITED_WAY_DATA.title}
+                </h3>
               </div>
 
               <PhotoGallery
-                title="United Way Field Photographs"
-                subtitle="Genuine photographs paired with conservative captions describing visible activity and confirmed involvement"
                 items={UNITED_WAY_DATA.photographs}
-                columns={2}
+                columns={5}
               />
             </div>
 

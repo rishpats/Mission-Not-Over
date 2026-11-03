@@ -168,6 +168,27 @@ export interface BlaqLinkedinItem extends MediaAssetItem {
   purpose?: string;
 }
 
+export interface BlaqCarouselCampaignConfig {
+  id: string;
+  code: string;
+  title: string;
+  caption: string;
+  folderPath: string;
+  pdfSrc: string;
+  pdfDownloadName: string;
+  maxSlides: number;
+}
+
+export interface BlaqReelItem {
+  id: string;
+  code: string;
+  title: string;
+  caption: string;
+  roleNote: string;
+  videoSrc: string;
+  posterSrc: string;
+}
+
 export const BLAQ_WATER_DATA = {
   sectionTitle: 'THE BRAND ENGINE',
   subtitle: 'BLAQ Water | Brand Growth & Content Operations',
@@ -177,105 +198,109 @@ export const BLAQ_WATER_DATA = {
     'I contributed to a consistent publishing workflow, with more than ten posts and reels going out each month.',
     'This section is a showcase of the creative work I contributed to and the process behind it.',
   ],
-  featuredCampaign: {
-    title: 'BEYOND THE BOTTLE — MYTH-BUSTING SERIES',
-    caption:
-      'Five-slide educational carousel translating functional product positioning into clear visual storytelling for Instagram.',
-    slides: [
-      {
-        id: 'blaq-slide-01',
-        title: 'Beyond the Bottle — Slide 01',
-        caption: 'Slide 01/05 · Beyond the Bottle — Myth-Busting Series',
-        src: '/assets/blaq-water/carousel/slide-01.jpg',
-      },
-      {
-        id: 'blaq-slide-02',
-        title: 'Beyond the Bottle — Slide 02',
-        caption: 'Slide 02/05 · Beyond the Bottle — Myth-Busting Series',
-        src: '/assets/blaq-water/carousel/slide-02.jpg',
-      },
-      {
-        id: 'blaq-slide-03',
-        title: 'Beyond the Bottle — Slide 03',
-        caption: 'Slide 03/05 · Beyond the Bottle — Myth-Busting Series',
-        src: '/assets/blaq-water/carousel/slide-03.jpg',
-      },
-      {
-        id: 'blaq-slide-04',
-        title: 'Beyond the Bottle — Slide 04',
-        caption: 'Slide 04/05 · Beyond the Bottle — Myth-Busting Series',
-        src: '/assets/blaq-water/carousel/slide-04.jpg',
-      },
-      {
-        id: 'blaq-slide-05',
-        title: 'Beyond the Bottle — Slide 05',
-        caption: 'Slide 05/05 · Beyond the Bottle — Myth-Busting Series',
-        src: '/assets/blaq-water/carousel/slide-05.jpg',
-      },
-    ] satisfies MediaAssetItem[],
-  },
+  /**
+   * 1. TWO SEPARATE CAROUSEL CAMPAIGNS
+   * Campaign 01: HOT TAKE (/assets/blaq-water/carousel/campaign-01/)
+   * Campaign 02: MYTH-BUSTING SERIES (/assets/blaq-water/carousel/campaign-02/)
+   */
+  carouselCampaigns: [
+    {
+      id: 'blaq-campaign-01',
+      code: 'CAMPAIGN 01',
+      title: 'HOT TAKE',
+      caption:
+        'Multi-slide social carousel campaign translating product positioning into sharp visual storytelling for Instagram.',
+      folderPath: '/assets/blaq-water/carousel/campaign-01',
+      pdfSrc: '/assets/blaq-water/carousel/campaign-01/original.pdf',
+      pdfDownloadName: 'HOT-TAKE-original.pdf',
+      maxSlides: 20,
+    },
+    {
+      id: 'blaq-campaign-02',
+      code: 'CAMPAIGN 02',
+      title: 'MYTH-BUSTING SERIES',
+      caption:
+        'Educational carousel campaign translating product positioning into clear visual storytelling for Instagram.',
+      folderPath: '/assets/blaq-water/carousel/campaign-02',
+      pdfSrc: '/assets/blaq-water/carousel/campaign-02/original.pdf',
+      pdfDownloadName: 'MYTH-BUSTING-SERIES-original.pdf',
+      maxSlides: 20,
+    },
+  ] satisfies BlaqCarouselCampaignConfig[],
+  /**
+   * 2. THREE INSTAGRAM REELS — IN MOTION SHOWCASE
+   * Only verified existing MP4 files are displayed in production (zero empty video slots).
+   */
   reelShowcase: {
-    id: 'blaq-reel-01',
     title: 'IN MOTION — INSTAGRAM REEL SHOWCASE',
     subtitle: 'Short-Form Vertical Video Execution (9:16)',
-    videoSrc: '/assets/blaq-water/instagram-reels/reel-01.mp4',
-    posterSrc: '/assets/blaq-water/instagram-reels/reel-01-poster.jpg',
-    /** Optional fallback Instagram URL if only a link is supplied */
-    instagramUrl: '',
-    /**
-     * Editable caption details — only confirmed details are displayed in production.
-     * Leave any field empty ('') to omit it until confirmed.
-     */
-    details: {
-      contentObjective:
-        'Translate BLAQ Water product positioning into engaging short-form vertical video for Instagram.',
-      myRole:
-        'Brand Growth & Content Operations — concept development, content execution, and publishing workflow.',
-      editingOrCreativeContribution:
-        'Structured visual pacing, on-screen copy hierarchy, and short-form reel assembly.',
-      intendedAudience:
-        'Instagram audience discovering functional hydration and brand story.',
-    },
+    reels: [
+      {
+        id: 'blaq-reel-01',
+        code: 'REEL 01',
+        title: 'Instagram Reel 01',
+        caption:
+          'Short-form vertical reel translating product positioning into social video content.',
+        roleNote: 'Brand Growth & Content Operations',
+        videoSrc: '/assets/blaq-water/instagram-reels/reel-01.mp4',
+        posterSrc: '/assets/blaq-water/instagram-reels/reel-01-poster.png',
+      },
+      {
+        id: 'blaq-reel-02',
+        code: 'REEL 02',
+        title: 'Instagram Reel 02',
+        caption:
+          'Vertical social video execution supporting the monthly Instagram publishing workflow.',
+        roleNote: 'Brand Growth & Content Operations',
+        videoSrc: '/assets/blaq-water/instagram-reels/reel-02.mp4',
+        posterSrc: '/assets/blaq-water/instagram-reels/reel-02-poster.png',
+      },
+      {
+        id: 'blaq-reel-03',
+        code: 'REEL 03',
+        title: 'Instagram Reel 03',
+        caption:
+          'Short-form brand storytelling and visual content produced for Instagram.',
+        roleNote: 'Brand Growth & Content Operations',
+        videoSrc: '/assets/blaq-water/instagram-reels/reel-03.mp4',
+        posterSrc: '/assets/blaq-water/instagram-reels/reel-03-poster.png',
+      },
+    ] satisfies BlaqReelItem[],
   },
   /**
-   * Dynamic candidate slots (supports 3–5 actual files in /assets/blaq-water/instagram-creatives/).
-   * Only files that actually exist in public/assets/blaq-water/instagram-creatives/ are rendered—no empty slots.
+   * 3. INSTAGRAM STATIC CREATIVES (PNG)
+   * Connects /assets/blaq-water/instagram-creatives/ig-01.png through ig-04.png.
    */
   instagramCreativesCandidates: [
     {
       id: 'blaq-ig-01',
       title: 'Instagram Creative 01',
       caption: 'Static Instagram creative produced for BLAQ Water.',
-      src: '/assets/blaq-water/instagram-creatives/ig-01.jpg',
+      src: '/assets/blaq-water/instagram-creatives/ig-01.png',
     },
     {
       id: 'blaq-ig-02',
       title: 'Instagram Creative 02',
       caption: 'Static Instagram creative produced for BLAQ Water.',
-      src: '/assets/blaq-water/instagram-creatives/ig-02.jpg',
+      src: '/assets/blaq-water/instagram-creatives/ig-02.png',
     },
     {
       id: 'blaq-ig-03',
       title: 'Instagram Creative 03',
       caption: 'Static Instagram creative produced for BLAQ Water.',
-      src: '/assets/blaq-water/instagram-creatives/ig-03.jpg',
+      src: '/assets/blaq-water/instagram-creatives/ig-03.png',
     },
     {
       id: 'blaq-ig-04',
       title: 'Instagram Creative 04',
       caption: 'Static Instagram creative produced for BLAQ Water.',
-      src: '/assets/blaq-water/instagram-creatives/ig-04.jpg',
-    },
-    {
-      id: 'blaq-ig-05',
-      title: 'Instagram Creative 05',
-      caption: 'Static Instagram creative produced for BLAQ Water.',
-      src: '/assets/blaq-water/instagram-creatives/ig-05.jpg',
+      src: '/assets/blaq-water/instagram-creatives/ig-04.png',
     },
   ] satisfies MediaAssetItem[],
   /**
-   * Dynamic LinkedIn samples in /assets/blaq-water/linkedin/.
-   * Automatically hides the entire LinkedIn section if no genuine files are present.
+   * 4. LINKEDIN CONTENT (PNG)
+   * Connects /assets/blaq-water/linkedin/li-01.png and li-02.png.
+   * Automatically hidden in production if the files are missing.
    */
   linkedinSamplesCandidates: [
     {
@@ -283,59 +308,31 @@ export const BLAQ_WATER_DATA = {
       title: 'LinkedIn Content Sample 01',
       caption: 'LinkedIn brand communication and positioning post.',
       purpose: 'Brand positioning and professional audience communication on LinkedIn.',
-      src: '/assets/blaq-water/linkedin/li-01.jpg',
+      src: '/assets/blaq-water/linkedin/li-01.png',
     },
     {
       id: 'blaq-li-02',
       title: 'LinkedIn Content Sample 02',
       caption: 'LinkedIn visual post and editorial copy execution.',
       purpose: 'Product education and brand storytelling for LinkedIn followers.',
-      src: '/assets/blaq-water/linkedin/li-02.jpg',
-    },
-    {
-      id: 'blaq-li-03',
-      title: 'LinkedIn Content Sample 03',
-      caption: 'LinkedIn campaign update and visual asset.',
-      purpose: 'Consistent multi-platform publishing across Instagram and LinkedIn.',
-      src: '/assets/blaq-water/linkedin/li-03.jpg',
-    },
-    {
-      id: 'blaq-li-04',
-      title: 'LinkedIn Content Sample 04',
-      caption: 'LinkedIn brand growth creative.',
-      purpose: 'Professional channel content execution.',
-      src: '/assets/blaq-water/linkedin/li-04.jpg',
-    },
-    {
-      id: 'blaq-li-05',
-      title: 'LinkedIn Content Sample 05',
-      caption: 'LinkedIn content operations sample.',
-      purpose: 'Brand communication sample.',
-      src: '/assets/blaq-water/linkedin/li-05.jpg',
+      src: '/assets/blaq-water/linkedin/li-02.png',
     },
   ] satisfies BlaqLinkedinItem[],
   /**
-   * Optional Content Process screenshots (/assets/blaq-water/process/).
-   * Displayed only when actual files are supplied; hidden in production when unavailable.
+   * 5. CONTENT CALENDAR (PNG)
+   * Connects /assets/blaq-water/process/content-calendar.png inside THE CONTENT PROCESS.
+   * Hidden in production if missing. No publishing tracker is created.
    */
-  processScreenshotsCandidates: [
-    {
-      id: 'blaq-process-calendar',
-      title: 'Content Calendar',
-      caption: 'Actual content planning calendar used during the BLAQ Water internship.',
-      src: '/assets/blaq-water/process/content-calendar.jpg',
-      isOptional: true,
-    },
-    {
-      id: 'blaq-process-tracker',
-      title: 'Publishing Tracker',
-      caption: 'Actual publishing workflow tracker supporting 10+ monthly posts and reels.',
-      src: '/assets/blaq-water/process/publishing-tracker.jpg',
-      isOptional: true,
-    },
-  ] satisfies MediaAssetItem[],
+  contentCalendarAsset: {
+    id: 'blaq-process-calendar',
+    title: 'Content Calendar',
+    caption:
+      'Supporting content planning calendar used during the BLAQ Water internship to coordinate monthly posts and reels.',
+    src: '/assets/blaq-water/process/content-calendar.png',
+    isOptional: true,
+  } satisfies MediaAssetItem,
   /**
-   * 7. THE CREATIVE DECISION
+   * 6. THE CREATIVE DECISION
    * Hidden in production (`isSupplied: false`) until you supply your actual example and set `isSupplied: true`.
    */
   creativeDecision: {
@@ -353,42 +350,38 @@ export const BLAQ_WATER_DATA = {
 };
 
 export const UNITED_WAY_DATA = {
-  title: 'United Way',
-  roleLabel: 'Community & Field Engagement · Photograph-Led Record',
-  summary:
-    'A photograph-led record of on-ground participation with United Way. Captions conservatively describe the visible activity and confirmed personal involvement without extrapolating unverified titles or metrics.',
+  title: 'UNITED WAY — BEYOND THE SPREADSHEET',
+  roleLabel: 'Internship Photographic Record',
   photographs: [
     {
-      id: 'uw-photo-1',
-      title: 'Field Activity Documentation 01',
-      caption:
-        '[Placeholder Caption — Describe only the visible activity in uw-01.jpg and your confirmed direct participation.]',
-      src: '/assets/images/united-way/uw-01.jpg',
-      aspectRatio: 'landscape' as const,
+      id: 'united-way-01',
+      title: 'Photograph 01',
+      caption: '',
+      src: '/assets/photos/united-way/united-way-01.jpg',
     },
     {
-      id: 'uw-photo-2',
-      title: 'Field Activity Documentation 02',
-      caption:
-        '[Placeholder Caption — Describe only the visible activity in uw-02.jpg and your confirmed direct participation.]',
-      src: '/assets/images/united-way/uw-02.jpg',
-      aspectRatio: 'landscape' as const,
+      id: 'united-way-02',
+      title: 'Photograph 02',
+      caption: '',
+      src: '/assets/photos/united-way/united-way-02.jpg',
     },
     {
-      id: 'uw-photo-3',
-      title: 'Field Activity Documentation 03',
-      caption:
-        '[Placeholder Caption — Describe only the visible activity in uw-03.jpg and your confirmed direct participation.]',
-      src: '/assets/images/united-way/uw-03.jpg',
-      aspectRatio: 'landscape' as const,
+      id: 'united-way-03',
+      title: 'Photograph 03',
+      caption: '',
+      src: '/assets/photos/united-way/united-way-03.jpg',
     },
     {
-      id: 'uw-photo-4',
-      title: 'Field Activity Documentation 04',
-      caption:
-        '[Placeholder Caption — Describe only the visible activity in uw-04.jpg and your confirmed direct participation.]',
-      src: '/assets/images/united-way/uw-04.jpg',
-      aspectRatio: 'landscape' as const,
+      id: 'united-way-04',
+      title: 'Photograph 04',
+      caption: '',
+      src: '/assets/photos/united-way/united-way-04.jpg',
+    },
+    {
+      id: 'united-way-05',
+      title: 'Photograph 05',
+      caption: '',
+      src: '/assets/photos/united-way/united-way-05.png',
     },
   ] satisfies MediaAssetItem[],
 };

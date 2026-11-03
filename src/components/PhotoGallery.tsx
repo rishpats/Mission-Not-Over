@@ -1,27 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { Maximize2, X, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
+import {
+  Maximize2,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+} from 'lucide-react';
 import { MediaAssetItem } from '../data/portfolioData';
 import { useAudioCoordinator } from '../context/AudioCoordinatorContext';
 
 interface PhotoGalleryProps {
-  title: string;
+  title?: string;
   subtitle?: string;
   items: MediaAssetItem[];
-  columns?: 2 | 3 | 4;
+  columns?: 2 | 3 | 4 | 5;
 }
 
 /**
- * Reusable Image Gallery with Lightbox and Environment-Aware Media Handling.
- * Uses Instrument Serif for gallery headings, Manrope for captions and UI buttons,
- * and IBM Plex Mono for technical metadata and local path annotations.
+ * Editorial Photograph Gallery with Uncropped Proportions (object-fit: contain),
+ * Inline Previous/Next Navigation, Responsive 5-Photo Grid, and Fullscreen Lightbox.
  */
 export function PhotoGallery({
   title,
   subtitle,
   items,
-  columns = 3,
+  columns = 5,
 }: PhotoGalleryProps) {
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const { isSimulatingProd } = useAudioCoordinator();
 
@@ -35,7 +41,25 @@ export function PhotoGallery({
     return true;
   });
 
-  // Keyboard navigation for Lightbox
+  const totalItems = visibleItems.length;
+
+  useEffect(() => {
+    if (currentIndex >= totalItems && totalItems > 0) {
+      setCurrentIndex(0);
+    }
+  }, [currentIndex, totalItems]);
+
+  const handlePrev = () => {
+    if (totalItems === 0) return;
+    setCurrentIndex((prev) => (prev === 0 ? totalItems - 1 : prev - 1));
+  };
+
+  const handleNext = () => {
+    if (totalItems === 0) return;
+    setCurrentIndex((prev) => (prev === totalItems - 1 ? 0 : prev + 1));
+  };
+
+  // Keyboard navigation for Fullscreen Lightbox
   useEffect(() => {
     if (lightboxIndex === null) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -43,122 +67,228 @@ export function PhotoGallery({
         setLightboxIndex(null);
       } else if (e.key === 'ArrowLeft') {
         setLightboxIndex((prev) =>
-          prev === null ? null : prev === 0 ? visibleItems.length - 1 : prev - 1
+          prev === null ? null : prev === 0 ? totalItems - 1 : prev - 1
         );
       } else if (e.key === 'ArrowRight') {
         setLightboxIndex((prev) =>
-          prev === null ? null : prev === visibleItems.length - 1 ? 0 : prev + 1
+          prev === null ? null : prev === totalItems - 1 ? 0 : prev + 1
         );
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, visibleItems.length]);
+  }, [lightboxIndex, totalItems]);
 
-  if (visibleItems.length === 0) {
+  if (totalItems === 0) {
     return null;
   }
+
+  const activeStageItem = visibleItems[currentIndex];
+  const isStageMissing = Boolean(failedImages[activeStageItem.id]);
 
   const gridColsClass =
     columns === 2
       ? 'grid-cols-1 md:grid-cols-2'
       : columns === 4
       ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+      : columns === 5
+      ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5'
       : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   const activeLightboxItem =
     lightboxIndex !== null ? visibleItems[lightboxIndex] : null;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#778568]/25">
-        <div>
-          <h4 className="font-serif text-2xl sm:text-3xl text-[#E7E6D9]">
-            {title}
-          </h4>
+    <div className="bg-[#252F28]/40 border border-[#778568]/35 p-6 sm:p-10 space-y-8">
+      {/* Gallery Header & Inline Previous / Next Navigation Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#778568]/25">
+        <div className="space-y-1">
+          <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em]">
+            PHOTOGRAPH {String(currentIndex + 1).padStart(2, '0')} /{' '}
+            {String(totalItems).padStart(2, '0')} · ORIGINAL PROPORTIONS PRESERVED
+          </div>
+          {title && (
+            <h4 className="font-serif text-2xl sm:text-3xl text-[#E7E6D9]">
+              {title}
+            </h4>
+          )}
           {subtitle && (
-            <p className="font-sans text-xs sm:text-sm text-[#A9AA9D] mt-1">
+            <p className="font-sans text-xs sm:text-sm text-[#A9AA9D]">
               {subtitle}
             </p>
           )}
         </div>
-        <span className="font-mono text-[11px] tracking-[0.14em] text-[#A9AA9D]">
-          {visibleItems.length} {visibleItems.length === 1 ? 'ITEM' : 'ITEMS'} · CLICK TO INSPECT
-        </span>
+
+        {/* Inline Previous / Next & Fullscreen Controls */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handlePrev}
+            aria-label="Previous photograph"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Previous</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleNext}
+            aria-label="Next photograph"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+          >
+            <span>Next</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(currentIndex)}
+            aria-label={`Open ${activeStageItem.title} in fullscreen view`}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#C38A42]/60 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-[#C38A42]" />
+            <span>Fullscreen View</span>
+          </button>
+        </div>
       </div>
 
-      <div className={`grid ${gridColsClass} gap-5`}>
+      {/* Featured Uncropped Stage (object-fit: contain) */}
+      <div className="bg-[#111614] border border-[#778568]/35 relative min-h-[300px] sm:min-h-[460px] flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+        {!isStageMissing ? (
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(currentIndex)}
+            aria-label={`Open ${activeStageItem.title} in fullscreen view`}
+            className="w-full h-full flex items-center justify-center cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+          >
+            <img
+              key={activeStageItem.src}
+              src={activeStageItem.src}
+              alt={activeStageItem.title}
+              referrerPolicy="no-referrer"
+              onError={() =>
+                setFailedImages((prev) => ({
+                  ...prev,
+                  [activeStageItem.id]: true,
+                }))
+              }
+              className="max-h-[540px] w-auto max-w-full object-contain transition-opacity duration-200"
+            />
+          </button>
+        ) : (
+          <div className="p-6 text-center">
+            <ImageIcon className="w-8 h-8 text-[#778568] mx-auto mb-2" />
+            <div className="font-mono text-xs text-[#C38A42]">
+              {activeStageItem.title}
+            </div>
+            {isDevMode && (
+              <p className="font-mono text-[11px] text-[#A9AA9D] mt-1">
+                public{activeStageItem.src}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* All 5 Photographs Editorial Contact Sheet (Uncropped object-contain) */}
+      <div className={`grid ${gridColsClass} gap-4 sm:gap-5`}>
         {visibleItems.map((item, idx) => {
           const isMissing = failedImages[item.id];
-          const aspectClass =
-            item.aspectRatio === 'square'
-              ? 'aspect-square'
-              : item.aspectRatio === 'portrait'
-              ? 'aspect-[3/4]'
-              : 'aspect-[4/3]';
+          const isSelected = idx === currentIndex;
+          const frameLabel = `${String(idx + 1).padStart(2, '0')} / ${String(
+            totalItems
+          ).padStart(2, '0')}`;
 
           return (
             <figure
               key={item.id}
-              className="bg-[#252F28]/40 border border-[#778568]/35 overflow-hidden flex flex-col justify-between group"
+              className={`bg-[#111614] border transition-colors flex flex-col justify-between overflow-hidden group ${
+                isSelected
+                  ? 'border-[#C38A42]'
+                  : 'border-[#778568]/35 hover:border-[#778568]/75'
+              }`}
             >
-              <div
-                className={`relative bg-[#111614] ${aspectClass} flex items-center justify-center overflow-hidden border-b border-[#778568]/25`}
-              >
+              <div className="relative bg-[#111614] h-[220px] sm:h-[210px] p-3 flex items-center justify-center overflow-hidden border-b border-[#778568]/25">
                 {!isMissing ? (
-                  <img
-                    src={item.src}
-                    alt={item.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setFailedImages((prev) => ({ ...prev, [item.id]: true }))
-                    }
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setCurrentIndex(idx)}
+                    aria-label={`Select ${item.title} (${frameLabel})`}
+                    className="w-full h-full flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                  >
+                    <img
+                      src={item.src}
+                      alt={item.title}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setFailedImages((prev) => ({
+                          ...prev,
+                          [item.id]: true,
+                        }))
+                      }
+                      className="max-h-full w-auto max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+                    />
+                  </button>
                 ) : (
-                  <div className="p-5 text-center">
-                    <ImageIcon className="w-6 h-6 text-[#778568] mx-auto mb-2" />
-                    <div className="font-sans text-xs font-semibold text-[#E7E6D9] mb-1">
-                      {item.title}
+                  <div className="p-4 text-center">
+                    <ImageIcon className="w-6 h-6 text-[#778568] mx-auto mb-1.5" />
+                    <div className="font-mono text-[11px] text-[#E7E6D9]">
+                      {frameLabel}
                     </div>
-                    {isDevMode ? (
-                      <p className="font-mono text-[11px] text-[#C38A42] break-all">
-                        Place file: public{item.src}
-                      </p>
-                    ) : (
-                      <p className="font-sans text-xs text-[#A9AA9D]">
-                        Archived visual record
-                      </p>
-                    )}
                   </div>
                 )}
 
                 <button
                   type="button"
-                  onClick={() => setLightboxIndex(idx)}
-                  aria-label={`Inspect ${item.title} in full view`}
-                  className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-sans font-semibold bg-[#111614]/90 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                  onClick={() => {
+                    setCurrentIndex(idx);
+                    setLightboxIndex(idx);
+                  }}
+                  aria-label={`Open ${item.title} in fullscreen view`}
+                  className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-1 text-[11px] font-sans font-semibold bg-[#111614]/90 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                 >
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  <span>Inspect</span>
+                  <Maximize2 className="w-3 h-3" />
+                  <span>Fullscreen</span>
                 </button>
               </div>
 
-              <figcaption className="p-4">
-                <div className="font-sans font-semibold text-sm text-[#E7E6D9] mb-1">
-                  {item.title}
-                </div>
-                <p className="font-sans text-xs text-[#A9AA9D] leading-relaxed">
-                  {item.caption}
-                </p>
+              <figcaption className="px-3.5 py-2.5 bg-[#252F28]/35 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentIndex(idx)}
+                  className={`font-mono text-[11px] tracking-[0.14em] tabular-nums transition-colors ${
+                    isSelected
+                      ? 'text-[#C38A42] font-medium'
+                      : 'text-[#A9AA9D] hover:text-[#E7E6D9]'
+                  }`}
+                >
+                  {frameLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentIndex(idx);
+                    setLightboxIndex(idx);
+                  }}
+                  className="font-mono text-[10px] text-[#A9AA9D] hover:text-[#C38A42] tracking-wider"
+                >
+                  VIEW
+                </button>
               </figcaption>
+
+              {item.caption && (
+                <div className="px-3.5 pb-3 pt-1 bg-[#252F28]/35">
+                  <p className="font-sans text-xs text-[#A9AA9D] leading-relaxed">
+                    {item.caption}
+                  </p>
+                </div>
+              )}
             </figure>
           );
         })}
       </div>
 
-      {/* Accessible Lightbox Modal */}
+      {/* Accessible Fullscreen Lightbox Modal (object-fit: contain) */}
       {activeLightboxItem && lightboxIndex !== null && (
         <div
           role="dialog"
@@ -166,17 +296,17 @@ export function PhotoGallery({
           aria-label={activeLightboxItem.title}
           className="fixed inset-0 z-50 bg-[#111614]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
         >
-          <div className="max-w-4xl w-full bg-[#252F28] border border-[#778568]/50 overflow-hidden shadow-2xl">
+          <div className="max-w-5xl w-full bg-[#252F28] border border-[#778568]/50 overflow-hidden shadow-2xl">
             {/* Modal Top Bar */}
             <div className="px-5 py-3.5 bg-[#111614] border-b border-[#778568]/30 flex items-center justify-between gap-4">
               <div className="font-mono text-xs text-[#C38A42]">
-                FRAME {String(lightboxIndex + 1).padStart(2, '0')} OF{' '}
-                {String(visibleItems.length).padStart(2, '0')} · {activeLightboxItem.title}
+                PHOTOGRAPH {String(lightboxIndex + 1).padStart(2, '0')} /{' '}
+                {String(totalItems).padStart(2, '0')}
               </div>
               <button
                 type="button"
                 onClick={() => setLightboxIndex(null)}
-                aria-label="Close lightbox viewer"
+                aria-label="Close fullscreen view"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-sans font-semibold bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
               >
                 <span>Close</span>
@@ -184,13 +314,14 @@ export function PhotoGallery({
               </button>
             </div>
 
-            {/* Modal Media Area */}
-            <div className="bg-[#111614] min-h-[320px] max-h-[65vh] flex items-center justify-center p-6 overflow-auto">
+            {/* Modal Media Area (Uncropped object-contain) */}
+            <div className="bg-[#111614] min-h-[320px] max-h-[72vh] flex items-center justify-center p-4 sm:p-6 overflow-auto">
               {!failedImages[activeLightboxItem.id] ? (
                 <img
                   src={activeLightboxItem.src}
                   alt={activeLightboxItem.title}
-                  className="max-h-[58vh] w-auto object-contain"
+                  referrerPolicy="no-referrer"
+                  className="max-h-[65vh] w-auto max-w-full object-contain"
                 />
               ) : (
                 <div className="text-center max-w-md py-12">
@@ -198,53 +329,50 @@ export function PhotoGallery({
                   <div className="font-serif text-2xl text-[#E7E6D9] mb-2">
                     {activeLightboxItem.title}
                   </div>
-                  {isDevMode && (
-                    <p className="font-mono text-xs text-[#C38A42] mb-2">
-                      Expected file path: public{activeLightboxItem.src}
-                    </p>
-                  )}
-                  <p className="font-sans text-xs text-[#A9AA9D]">
-                    {activeLightboxItem.caption}
-                  </p>
                 </div>
               )}
             </div>
 
-            {/* Modal Caption & Prev/Next Bar */}
-            <div className="p-5 bg-[#252F28] border-t border-[#778568]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p className="font-sans text-sm text-[#E7E6D9] leading-relaxed max-w-2xl">
-                {activeLightboxItem.caption}
-              </p>
-              {visibleItems.length > 1 && (
+            {/* Modal Footer & Previous/Next Navigation Bar */}
+            <div className="p-4 sm:p-5 bg-[#252F28] border-t border-[#778568]/30 flex flex-wrap items-center justify-between gap-4">
+              <div className="font-mono text-xs text-[#A9AA9D]">
+                {activeLightboxItem.caption ||
+                  `PHOTOGRAPH ${String(lightboxIndex + 1).padStart(
+                    2,
+                    '0'
+                  )} OF ${String(totalItems).padStart(2, '0')}`}
+              </div>
+
+              {totalItems > 1 && (
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      setLightboxIndex((prev) =>
-                        prev === null
-                          ? null
-                          : prev === 0
-                          ? visibleItems.length - 1
-                          : prev - 1
-                      )
-                    }
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40"
+                    onClick={() => {
+                      const nextIdx =
+                        lightboxIndex === 0
+                          ? totalItems - 1
+                          : lightboxIndex - 1;
+                      setLightboxIndex(nextIdx);
+                      setCurrentIndex(nextIdx);
+                    }}
+                    aria-label="Previous photograph in fullscreen"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45"
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    <span>Prev</span>
+                    <span>Previous</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      setLightboxIndex((prev) =>
-                        prev === null
-                          ? null
-                          : prev === visibleItems.length - 1
+                    onClick={() => {
+                      const nextIdx =
+                        lightboxIndex === totalItems - 1
                           ? 0
-                          : prev + 1
-                      )
-                    }
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40"
+                          : lightboxIndex + 1;
+                      setLightboxIndex(nextIdx);
+                      setCurrentIndex(nextIdx);
+                    }}
+                    aria-label="Next photograph in fullscreen"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-4 h-4" />
