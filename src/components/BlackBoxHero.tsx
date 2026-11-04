@@ -8,7 +8,7 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { BLACK_BOX_DATA, NAVIGATION_SECTIONS } from '../data/portfolioData';
 import { useAudioCoordinator } from '../context/AudioCoordinatorContext';
 
@@ -27,11 +27,13 @@ const CONSOLE_WAVEFORM_BARS = [
 
 /**
  * 01. THE BLACK BOX — Opening Flight Recorder Experience
- * - Connects to actual /assets/audio/intro.mp3 via a single shared <audio> element.
+ * - Displays the authentic saluting portrait (/assets/photos/personal/saluting-portrait.png)
+ *   in an uncropped 550×585 archival frame (PERSONAL ARCHIVE · PORTRAIT 01) on the right side
+ *   of a 7/5 editorial split backed by a low-contrast aviation coordinate grid.
+ * - Connects to actual /assets/audio/intro.mp3 via a single shared <audio> element controlled
+ *   by both PLAY INTRO and the horizontal REC-00 audio briefing section below the hero.
  * - Registers with AudioCoordinatorContext so playing intro.mp3 synchronously pauses
- *   any active flight log (LOG 001–LOG 005) and vice versa.
- * - Supports mobile browser playback, seeking before/during playback, accurate duration
- *   display, and explicit missing-file reporting showing the exact filename and expected path.
+ *   any active flight log, reel, or demonstration video and vice versa.
  */
 export function BlackBoxHero() {
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -50,14 +52,15 @@ export function BlackBoxHero() {
   const [duration, setDuration] = useState(0);
   const [isBuffering, setIsBuffering] = useState(false);
   const [audioUnavailable, setAudioUnavailable] = useState(false);
-  const [transcriptVisible, setTranscriptVisible] = useState(true);
+  const [transcriptVisible, setTranscriptVisible] = useState(false);
   const [heroPhotoMissing, setHeroPhotoMissing] = useState(false);
 
+  const shouldReduceMotion = useReducedMotion();
   const isDevMode = import.meta.env.DEV && !isSimulatingProd;
   const introTrackId = BLACK_BOX_DATA.introAudio.id;
   const introAudioSrc = BLACK_BOX_DATA.introAudio.audioSrc;
 
-  // Register the shared <audio> element with the global coordinator
+  // Register the single shared <audio> element with the global coordinator
   const setAudioElementRef = useCallback(
     (el: HTMLAudioElement | null) => {
       introAudioRef.current = el;
@@ -66,9 +69,8 @@ export function BlackBoxHero() {
     [introTrackId, registerAudio]
   );
 
-  // Verify file existence and read cached metadata on mount
+  // Read cached metadata on mount if already available on the native <audio> element
   useEffect(() => {
-    let isMounted = true;
     const audio = introAudioRef.current;
 
     if (
@@ -80,26 +82,6 @@ export function BlackBoxHero() {
       setDuration(audio.duration);
       setAudioUnavailable(false);
     }
-
-    // Verify the actual audio file exists on the server and is an audio file
-    fetch(introAudioSrc, { method: 'HEAD' })
-      .then((res) => {
-        if (!isMounted) return;
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || contentType.includes('text/html')) {
-          setAudioUnavailable(true);
-          setIsPlaying(false);
-        }
-      })
-      .catch(() => {
-        if (!isMounted) return;
-        setAudioUnavailable(true);
-        setIsPlaying(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
   }, [introAudioSrc]);
 
   // Keep local state synced if another track takes over
@@ -112,7 +94,7 @@ export function BlackBoxHero() {
     }
   }, [activeTrackId, introTrackId, isPlaying]);
 
-  // Shared handler invoked by BOTH "PLAY INTRO" and the integrated recorder console
+  // Shared handler invoked by BOTH "PLAY INTRO" and the horizontal REC-00 audio console
   const handleToggleIntroAudio = async () => {
     const audio = introAudioRef.current;
     if (!audio || audioUnavailable) return;
@@ -131,7 +113,7 @@ export function BlackBoxHero() {
       return;
     }
 
-    // Synchronously pause any other playing log before starting intro.mp3
+    // Synchronously pause any other playing log or video before starting intro.mp3
     requestPlayback(introTrackId);
     setIsBuffering(true);
 
@@ -160,7 +142,6 @@ export function BlackBoxHero() {
       audio.currentTime = nextTime;
       pendingSeekRef.current = null;
     } else {
-      // On mobile browsers where metadata loads on demand, queue the seek position
       pendingSeekRef.current = nextTime;
       audio.load();
     }
@@ -172,12 +153,151 @@ export function BlackBoxHero() {
     <section
       id="black-box"
       aria-labelledby="black-box-heading"
-      className="relative scroll-mt-24 py-16 sm:py-24 lg:py-28 border-b border-[#778568]/30 overflow-hidden bg-[#111614]"
+      className="relative scroll-mt-24 py-12 sm:py-16 lg:py-20 border-b border-[#778568]/30 overflow-hidden bg-[#111614]"
     >
+      {/* Low-Contrast Aviation Coordinate & Trajectory Background Layer */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 overflow-hidden"
+      >
+        {/* Fine architectural coordinate grid */}
+        <div
+          className="absolute inset-0 opacity-[0.035]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #778568 1px, transparent 1px), linear-gradient(to bottom, #778568 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+          }}
+        />
+
+        {/* Restrained vector flight-path, radial compass arcs, and crosshair ticks */}
+        <svg
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          className="w-full h-full opacity-90"
+        >
+          {/* Subtle horizontal datum line */}
+          <line
+            x1="0"
+            y1="260"
+            x2="1440"
+            y2="260"
+            stroke="#778568"
+            strokeOpacity="0.12"
+            strokeWidth="1"
+            strokeDasharray="3 6"
+          />
+          <line
+            x1="0"
+            y1="640"
+            x2="1440"
+            y2="640"
+            stroke="#778568"
+            strokeOpacity="0.1"
+            strokeWidth="1"
+          />
+
+          {/* Minimal radial instrument rings positioned behind the right column */}
+          <circle
+            cx="1040"
+            cy="350"
+            r="290"
+            fill="none"
+            stroke="#778568"
+            strokeOpacity="0.12"
+            strokeWidth="1"
+          />
+          <circle
+            cx="1040"
+            cy="350"
+            r="225"
+            fill="none"
+            stroke="#778568"
+            strokeOpacity="0.09"
+            strokeWidth="1"
+            strokeDasharray="2 5"
+          />
+          <circle
+            cx="1040"
+            cy="350"
+            r="355"
+            fill="none"
+            stroke="#C38A42"
+            strokeOpacity="0.07"
+            strokeWidth="0.75"
+          />
+
+          {/* Restrained flight-path trajectory curve */}
+          <path
+            d="M 80 610 C 390 580, 620 430, 880 330 C 1060 260, 1210 195, 1380 155"
+            fill="none"
+            stroke="#C38A42"
+            strokeOpacity="0.14"
+            strokeWidth="1.25"
+            strokeDasharray="5 5"
+          />
+
+          {/* Subtle crosshair markings */}
+          {[
+            [180, 140],
+            [540, 140],
+            [780, 260],
+            [780, 520],
+            [1320, 140],
+            [1320, 640],
+          ].map(([cx, cy], idx) => (
+            <g
+              key={idx}
+              stroke="#A9AA9D"
+              strokeOpacity="0.2"
+              strokeWidth="1"
+            >
+              <line x1={cx - 6} y1={cy} x2={cx + 6} y2={cy} />
+              <line x1={cx} y1={cy - 6} x2={cx} y2={cy + 6} />
+            </g>
+          ))}
+
+          {/* Small navigation coordinate callouts */}
+          <text
+            x="64"
+            y="128"
+            fill="#778568"
+            fillOpacity="0.42"
+            fontSize="9.5"
+            fontFamily="IBM Plex Mono, monospace"
+            letterSpacing="1.8"
+          >
+            GRID REF · 042° NE // DATUM 01
+          </text>
+          <text
+            x="794"
+            y="252"
+            fill="#A9AA9D"
+            fillOpacity="0.32"
+            fontSize="9"
+            fontFamily="IBM Plex Mono, monospace"
+            letterSpacing="1.6"
+          >
+            ARCHIVAL AXIS · 550×585
+          </text>
+          <text
+            x="1145"
+            y="132"
+            fill="#C38A42"
+            fillOpacity="0.35"
+            fontSize="9"
+            fontFamily="IBM Plex Mono, monospace"
+            letterSpacing="1.6"
+          >
+            SECTOR 01 · ORIGIN LOG
+          </text>
+        </svg>
+      </div>
+
       {/* Subtle documentary film grain overlay */}
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.032]"
+        className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.028]"
       >
         <filter id="blackbox-grain">
           <feTurbulence
@@ -196,7 +316,7 @@ export function BlackBoxHero() {
         className="pointer-events-none absolute inset-0 max-w-[1360px] mx-auto border-x border-[#778568]/15"
       />
 
-      {/* Single shared <audio> element for both PLAY INTRO and the integrated console */}
+      {/* Single shared <audio> element for both PLAY INTRO and the horizontal REC-00 console */}
       <audio
         ref={setAudioElementRef}
         src={introAudioSrc}
@@ -264,49 +384,80 @@ export function BlackBoxHero() {
 
       <div className="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-10">
         {/* Top Archival Metadata Ribbon */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-12 sm:mb-16 border-b border-[#778568]/25 font-mono text-[11px] tracking-[0.14em] text-[#A9AA9D]">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-10 sm:mb-12 border-b border-[#778568]/25 font-mono text-[11px] tracking-[0.14em] text-[#A9AA9D]">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-[#C38A42]">01 · THE BLACK BOX</span>
             <span aria-hidden="true">·</span>
             <span>ARCHIVE DOSSIER: RISHIT PATHANIA</span>
           </div>
 
-          {import.meta.env.DEV && (
-            <button
-              type="button"
-              onClick={() => setIsSimulatingProd((prev) => !prev)}
-              className="px-3 py-1 bg-[#252F28]/80 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href="#direct-contact"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#111614] hover:bg-[#252F28]/80 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 hover:border-[#C38A42]/60 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
             >
-              {isSimulatingProd
-                ? 'PREVIEW: PRODUCTION (EMPTY OPTIONAL SLOTS HIDDEN)'
-                : 'PREVIEW: DEVELOPMENT (ASSET GUIDES VISIBLE)'}
-            </button>
-          )}
+              <span>DIRECT CONTACT</span>
+              <ArrowDownRight className="w-3.5 h-3.5 text-[#C38A42]" />
+            </a>
+
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={() => setIsSimulatingProd((prev) => !prev)}
+                className="px-3 py-1 bg-[#252F28]/80 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+              >
+                {isSimulatingProd
+                  ? 'PREVIEW: PRODUCTION (EMPTY OPTIONAL SLOTS HIDDEN)'
+                  : 'PREVIEW: DEVELOPMENT (ASSET GUIDES VISIBLE)'}
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Asymmetrical 12-Column Editorial Composition */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
-          {/* LEFT COLUMN (7 Cols): Large Editorial Headline, Intimate Narrative & Tactile Recorder Triggers */}
+        {/* Asymmetrical 7/5 Editorial Hero Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* LEFT COLUMN (7 Cols): Positioning, Verbatim Headline, Narrative & 3 Primary Actions */}
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7 flex flex-col justify-between space-y-10"
+            transition={
+              shouldReduceMotion
+                ? { duration: 0 }
+                : { duration: 0.45, ease: [0.16, 1, 0.3, 1] }
+            }
+            className="lg:col-span-7 flex flex-col justify-between space-y-8"
           >
-            <div className="space-y-8">
-              {/* Owner Identity Kicker */}
-              <div className="flex items-center gap-3 font-mono text-xs tracking-[0.22em] text-[#C38A42]">
-                <span>{BLACK_BOX_DATA.owner}</span>
-                <span aria-hidden="true" className="text-[#778568]">
-                  —
-                </span>
-                <span className="text-[#A9AA9D]">PERSONAL FLIGHT RECORDER</span>
+            <div className="space-y-6">
+              {/* Owner Identity Kicker & Primary/Secondary Domain Positioning */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tracking-[0.22em] text-[#C38A42]">
+                  <span>{BLACK_BOX_DATA.owner}</span>
+                  <span aria-hidden="true" className="text-[#778568]">
+                    —
+                  </span>
+                  <span className="text-[#A9AA9D]">PERSONAL FLIGHT RECORDER</span>
+                </div>
+
+                <div
+                  aria-label="Professional positioning domains"
+                  className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tracking-[0.16em]"
+                >
+                  <span className="text-[#E7E6D9] font-medium">
+                    {BLACK_BOX_DATA.positioningPrimary}
+                  </span>
+                  <span aria-hidden="true" className="text-[#778568]">
+                    ·
+                  </span>
+                  <span className="text-[#A9AA9D]">
+                    {BLACK_BOX_DATA.positioningSecondary}
+                  </span>
+                </div>
               </div>
 
               {/* Expressive Instrument Serif Display Headline */}
               <h1
                 id="black-box-heading"
-                className="font-serif text-5xl sm:text-6xl lg:text-[4.75rem] leading-[0.98] text-[#E7E6D9] tracking-[-0.015em]"
+                className="font-serif text-[2.35rem] sm:text-6xl lg:text-[4.75rem] leading-[0.98] text-[#E7E6D9] tracking-[-0.015em]"
               >
                 <span className="block">{BLACK_BOX_DATA.headlineLine1}</span>
                 <span className="block italic text-[#C38A42] mt-1.5">
@@ -315,19 +466,23 @@ export function BlackBoxHero() {
               </h1>
 
               {/* Intimate, Conversational Introduction in Manrope */}
-              <div className="space-y-5 pt-2 max-w-[56ch] font-sans text-base sm:text-[17px] text-[#E7E6D9]/90 leading-[1.75]">
+              <div className="space-y-4 pt-1 max-w-[56ch] font-sans text-base sm:text-[17px] text-[#E7E6D9]/90 leading-[1.75]">
                 {BLACK_BOX_DATA.paragraphs.map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}
 
-                <p className="font-serif italic text-2xl sm:text-3xl text-[#E7E6D9] pt-3 tracking-normal">
+                <p className="font-sans text-xs sm:text-[13px] text-[#A9AA9D] leading-[1.68] pt-3 border-t border-[#778568]/25">
+                  {BLACK_BOX_DATA.portfolioScopeSentence}
+                </p>
+
+                <p className="font-serif italic text-2xl sm:text-3xl text-[#E7E6D9] pt-1.5 tracking-normal">
                   {BLACK_BOX_DATA.closingLine}
                 </p>
               </div>
             </div>
 
             {/* Three Tactile Recorder Controls */}
-            <div className="pt-8 border-t border-[#778568]/30 space-y-4">
+            <div className="pt-6 border-t border-[#778568]/30 space-y-3.5">
               <div className="font-mono text-[11px] text-[#A9AA9D] tracking-[0.16em]">
                 PRIMARY RECORDER ACTIONS
               </div>
@@ -343,7 +498,7 @@ export function BlackBoxHero() {
                       ? 'Pause intro audio briefing'
                       : 'Play intro audio briefing'
                   }
-                  className={`group relative flex flex-col justify-between p-4 text-left border transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#C38A42] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  className={`group relative flex flex-col justify-between p-4 text-left border transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C38A42] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                     isPlaying
                       ? 'bg-[#C38A42] text-[#111614] border-[#C38A42]'
                       : 'bg-[#252F28]/80 hover:bg-[#252F28] text-[#E7E6D9] border-[#C38A42]/70 hover:border-[#C38A42]'
@@ -405,225 +560,112 @@ export function BlackBoxHero() {
             </div>
           </motion.div>
 
-          {/* RIGHT COLUMN (5 Cols): Prominent Photograph / Sophisticated Instrument Visual + Physical Audio Console */}
+          {/* RIGHT COLUMN (5 Cols): Refined Archival Saluting Portrait Frame */}
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-5 bg-[#252F28]/45 border border-[#778568]/40 flex flex-col justify-between"
+            transition={
+              shouldReduceMotion
+                ? { duration: 0 }
+                : { duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }
+            }
+            className="lg:col-span-5"
           >
-            {/* Instrument Frame Header */}
-            <div className="px-5 py-3 bg-[#111614] border-b border-[#778568]/30 flex items-center justify-between gap-2 font-mono text-[11px] tracking-[0.14em] text-[#A9AA9D]">
-              <span>FLIGHT RECORDER VISUAL</span>
-              <span className="text-[#C38A42]">
-                {heroPhotoMissing ? 'INSTRUMENT CALIBRATION' : 'PORTRAIT ARCHIVE'}
-              </span>
-            </div>
+            <div className="relative max-w-[460px] lg:max-w-none mx-auto bg-[#252F28]/45 border border-[#778568]/45 p-3 sm:p-4 shadow-2xl">
+              {/* Subtle Corner Registration Ticks */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-1.5 -left-1.5 w-3 h-3 border-t-2 border-l-2 border-[#C38A42]/70"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-1.5 -right-1.5 w-3 h-3 border-t-2 border-r-2 border-[#C38A42]/70"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-1.5 -left-1.5 w-3 h-3 border-b-2 border-l-2 border-[#C38A42]/70"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-1.5 -right-1.5 w-3 h-3 border-b-2 border-r-2 border-[#C38A42]/70"
+              />
 
-            {/* Canonical Personal Hero Photograph OR Sophisticated Aviation Instrument SVG */}
-            <div className="relative bg-[#111614] aspect-[5/4] w-full overflow-hidden border-b border-[#778568]/30 flex items-center justify-center">
-              {!heroPhotoMissing ? (
-                <img
-                  src={BLACK_BOX_DATA.heroImageSrc}
-                  alt={BLACK_BOX_DATA.heroImageAlt}
-                  referrerPolicy="no-referrer"
-                  onError={() => setHeroPhotoMissing(true)}
-                  className="w-full h-full object-cover transition-opacity duration-300"
-                />
-              ) : (
-                <div className="w-full h-full relative flex flex-col justify-between p-4 sm:p-6 select-none bg-gradient-to-b from-[#111614] via-[#171F1B] to-[#111614]">
-                  <svg
-                    viewBox="0 0 500 360"
-                    className="w-full h-full"
-                    role="img"
-                    aria-label="Restrained aviation-inspired artificial horizon and trajectory graphic"
-                  >
-                    <defs>
-                      <radialGradient id="instrument-surface" cx="50%" cy="50%" r="50%">
-                        <stop offset="0%" stopColor="#252F28" stopOpacity="0.45" />
-                        <stop offset="100%" stopColor="#111614" stopOpacity="0.95" />
-                      </radialGradient>
-                    </defs>
-
-                    <circle
-                      cx="250"
-                      cy="180"
-                      r="138"
-                      fill="url(#instrument-surface)"
-                      stroke="#778568"
-                      strokeOpacity="0.3"
-                      strokeWidth="1"
-                    />
-
-                    <circle
-                      cx="250"
-                      cy="180"
-                      r="126"
-                      fill="none"
-                      stroke="#778568"
-                      strokeOpacity="0.2"
-                      strokeWidth="0.75"
-                    />
-
-                    {Array.from({ length: 36 }).map((_, idx) => {
-                      const angle = idx * 10;
-                      const isMajor = angle % 30 === 0;
-                      const r1 = isMajor ? 116 : 121;
-                      const r2 = 126;
-                      const rad = (angle * Math.PI) / 180;
-                      const x1 = 250 + r1 * Math.cos(rad);
-                      const y1 = 180 + r1 * Math.sin(rad);
-                      const x2 = 250 + r2 * Math.cos(rad);
-                      const y2 = 180 + r2 * Math.sin(rad);
-                      return (
-                        <line
-                          key={angle}
-                          x1={x1}
-                          y1={y1}
-                          x2={x2}
-                          y2={y2}
-                          stroke={isMajor ? '#A9AA9D' : '#778568'}
-                          strokeOpacity={isMajor ? '0.45' : '0.28'}
-                          strokeWidth={isMajor ? '1' : '0.75'}
-                        />
-                      );
-                    })}
-
-                    <circle
-                      cx="250"
-                      cy="180"
-                      r="74"
-                      fill="none"
-                      stroke="#778568"
-                      strokeOpacity="0.22"
-                      strokeWidth="0.75"
-                      strokeDasharray="2 4"
-                    />
-
-                    <line
-                      x1="44"
-                      y1="180"
-                      x2="456"
-                      y2="180"
-                      stroke="#778568"
-                      strokeOpacity="0.38"
-                      strokeWidth="0.85"
-                    />
-
-                    <line
-                      x1="250"
-                      y1="34"
-                      x2="250"
-                      y2="326"
-                      stroke="#778568"
-                      strokeOpacity="0.2"
-                      strokeWidth="0.75"
-                    />
-
-                    <line x1="226" y1="142" x2="274" y2="142" stroke="#A9AA9D" strokeOpacity="0.32" strokeWidth="0.85" />
-                    <line x1="236" y1="161" x2="264" y2="161" stroke="#A9AA9D" strokeOpacity="0.32" strokeWidth="0.85" />
-                    <line x1="236" y1="199" x2="264" y2="199" stroke="#A9AA9D" strokeOpacity="0.32" strokeWidth="0.85" />
-                    <line x1="226" y1="218" x2="274" y2="218" stroke="#A9AA9D" strokeOpacity="0.32" strokeWidth="0.85" />
-
-                    <path
-                      d="M 88 258 C 155 246, 198 205, 250 180 C 302 155, 348 112, 414 96"
-                      fill="none"
-                      stroke="#C38A42"
-                      strokeWidth="1.5"
-                      strokeOpacity="0.9"
-                    />
-
-                    <path
-                      d="M 88 258 C 155 246, 198 205, 250 180 C 302 155, 348 112, 414 96"
-                      fill="none"
-                      stroke="#C38A42"
-                      strokeWidth="5"
-                      strokeOpacity="0.1"
-                    />
-
-                    <circle cx="88" cy="258" r="2.5" fill="#A9AA9D" />
-                    <circle
-                      cx="250"
-                      cy="180"
-                      r="4"
-                      fill="#111614"
-                      stroke="#C38A42"
-                      strokeWidth="1.75"
-                    />
-                    <circle cx="414" cy="96" r="3" fill="#C38A42" />
-
-                    <text
-                      x="28"
-                      y="28"
-                      fill="#A9AA9D"
-                      fillOpacity="0.65"
-                      fontSize="8.5"
-                      fontFamily="IBM Plex Mono, monospace"
-                      letterSpacing="1.4"
-                    >
-                      REF GRID · 042° DESIGN AXIS
-                    </text>
-                    <text
-                      x="348"
-                      y="82"
-                      fill="#C38A42"
-                      fillOpacity="0.85"
-                      fontSize="8.5"
-                      fontFamily="IBM Plex Mono, monospace"
-                      letterSpacing="1.2"
-                    >
-                      RECALIBRATED VECTOR
-                    </text>
-                    <text
-                      x="28"
-                      y="342"
-                      fill="#778568"
-                      fillOpacity="0.8"
-                      fontSize="8.5"
-                      fontFamily="IBM Plex Mono, monospace"
-                      letterSpacing="1.4"
-                    >
-                      EDITORIAL INSTRUMENT GRAPHIC
-                    </text>
-                  </svg>
-
-                  {isDevMode && (
-                    <div className="mt-1 px-3 py-1.5 bg-[#111614]/90 border border-[#778568]/35 font-mono text-[10px] text-[#A9AA9D] flex items-center justify-between gap-2">
-                      <span>PHOTO SLOT:</span>
-                      <code className="text-[#C38A42]">
-                        public{BLACK_BOX_DATA.heroImageSrc}
-                      </code>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Physical Recording Console for /assets/audio/intro.mp3 */}
-            <div className="p-5 sm:p-6 bg-[#111614]/65 space-y-5">
-              {/* Console Header */}
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#778568]/25">
-                <div>
-                  <div className="font-mono text-[10px] text-[#C38A42] tracking-[0.16em]">
-                    {BLACK_BOX_DATA.introAudio.code}
-                  </div>
-                  <h2 className="font-serif text-2xl text-[#E7E6D9] mt-0.5">
-                    {BLACK_BOX_DATA.introAudio.title}
-                  </h2>
-                </div>
-                <div className="font-mono text-[11px] tabular-nums text-[#A9AA9D] text-right">
-                  <div>{BLACK_BOX_DATA.introAudio.recordedContext}</div>
-                  <div className="text-[#E7E6D9]">
-                    {formatTime(currentTime)} / {formatTime(duration)}
-                  </div>
-                </div>
+              {/* Top Archival Label Bar */}
+              <div className="px-3.5 py-2.5 mb-3 bg-[#111614] border border-[#778568]/30 flex items-center justify-between gap-2 font-mono text-[10px] sm:text-[11px] tracking-[0.15em]">
+                <span className="text-[#C38A42] font-medium">
+                  {BLACK_BOX_DATA.heroFrameLabel}
+                </span>
+                <span className="text-[#A9AA9D]">REF · 01 // ORIGIN</span>
               </div>
 
-              {/* Recessed Physical Recorder Deck with Subtle Waveform Detail */}
-              <div className="relative bg-[#111614] border border-[#778568]/40 p-4 overflow-hidden">
+              {/* Uncropped 550×585 Saluting Portrait Container */}
+              <div className="relative bg-[#111614] aspect-[550/585] w-full overflow-hidden border border-[#778568]/35 flex items-center justify-center">
+                {!heroPhotoMissing ? (
+                  <img
+                    src={BLACK_BOX_DATA.heroImageSrc}
+                    alt={BLACK_BOX_DATA.heroImageAlt}
+                    width={550}
+                    height={585}
+                    loading="eager"
+                    decoding="async"
+                    onError={() => setHeroPhotoMissing(true)}
+                    className="w-full h-full object-contain select-none"
+                  />
+                ) : (
+                  <div className="p-6 text-center space-y-2 font-mono text-xs text-[#A9AA9D]">
+                    <div className="text-[#C38A42]">
+                      {BLACK_BOX_DATA.heroFrameLabel}
+                    </div>
+                    <div>
+                      Expected at <code>public{BLACK_BOX_DATA.heroImageSrc}</code>
+                    </div>
+                  </div>
+                )}
+
+                {/* Subtle Frame Hairline Overlay */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-4 bottom-2 h-8 flex items-end justify-between gap-1 opacity-20"
+                  className="pointer-events-none absolute inset-2 border border-[#E7E6D9]/10"
+                />
+              </div>
+
+              {/* Bottom Technical Metadata Bar */}
+              <div className="mt-3 px-3.5 py-2 bg-[#111614]/85 border border-[#778568]/25 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] text-[#A9AA9D]">
+                <span>SUBJECT: RISHIT PATHANIA</span>
+                <span className="text-[#C38A42]">THE FIRST MISSION</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Clean Horizontal Opening Audio Briefing Section Below the Hero Split */}
+        <div className="mt-10 sm:mt-12 bg-[#252F28]/40 border border-[#778568]/40 p-4 sm:p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+            {/* Left 4 Cols: Audio Briefing Identity */}
+            <div className="lg:col-span-4 flex flex-col justify-between space-y-1.5 border-b lg:border-b-0 lg:border-r border-[#778568]/25 pb-4 lg:pb-0 lg:pr-6">
+              <div className="flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.16em]">
+                <span className="text-[#C38A42]">
+                  {BLACK_BOX_DATA.introAudio.code}
+                </span>
+                <span className="text-[#A9AA9D] tabular-nums">
+                  {formatTime(currentTime)} / {formatTime(duration)}
+                </span>
+              </div>
+              <h2 className="font-serif text-xl sm:text-2xl text-[#E7E6D9] leading-snug">
+                {BLACK_BOX_DATA.introAudio.title}
+              </h2>
+              <div className="font-mono text-[10px] text-[#778568] tracking-[0.12em]">
+                {BLACK_BOX_DATA.introAudio.recordedContext}
+              </div>
+            </div>
+
+            {/* Right 8 Cols: Interactive Recorder Deck + Transcript Toggle */}
+            <div className="lg:col-span-8 space-y-3">
+              <div className="relative bg-[#111614] border border-[#778568]/40 p-3.5 sm:p-4 overflow-hidden">
+                {/* Subtle Waveform Progress Backdrop */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-4 bottom-2 h-7 flex items-end justify-between gap-1 opacity-20"
                 >
                   {CONSOLE_WAVEFORM_BARS.map((heightPct, i) => {
                     const barRatio = i / CONSOLE_WAVEFORM_BARS.length;
@@ -640,7 +682,7 @@ export function BlackBoxHero() {
                   })}
                 </div>
 
-                <div className="relative z-10 flex items-center gap-4">
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
                   <button
                     type="button"
                     onClick={handleToggleIntroAudio}
@@ -650,7 +692,7 @@ export function BlackBoxHero() {
                         ? 'Pause intro.mp3 audio briefing'
                         : 'Play intro.mp3 audio briefing'
                     }
-                    className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-sans font-semibold tracking-wider border transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#C38A42] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-sans font-semibold tracking-wider border transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C38A42] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                       isPlaying
                         ? 'bg-[#C38A42] text-[#111614] border-[#C38A42]'
                         : 'bg-[#252F28] text-[#E7E6D9] border-[#778568]/50 hover:border-[#C38A42] hover:text-[#C38A42]'
@@ -674,7 +716,7 @@ export function BlackBoxHero() {
                     )}
                   </button>
 
-                  <div className="flex-1 flex flex-col gap-1">
+                  <div className="w-full flex-1 min-w-0 flex flex-col gap-1">
                     <label htmlFor="black-box-intro-seek" className="sr-only">
                       Seek intro briefing audio
                     </label>
@@ -694,6 +736,23 @@ export function BlackBoxHero() {
                       <span>DURATION {formatTime(duration)}</span>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setTranscriptVisible((prev) => !prev)}
+                    aria-expanded={transcriptVisible}
+                    aria-controls="black-box-intro-transcript"
+                    className="min-h-[40px] px-3 py-1.5 bg-[#111614] border border-[#778568]/35 hover:border-[#C38A42]/60 inline-flex items-center justify-center gap-1.5 font-mono text-[11px] tracking-[0.12em] text-[#C38A42] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                  >
+                    <span>
+                      {transcriptVisible ? 'HIDE TRANSCRIPT' : 'TRANSCRIPT'}
+                    </span>
+                    {transcriptVisible ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -717,56 +776,42 @@ export function BlackBoxHero() {
                 </div>
               )}
 
-              {/* Clear Transcript Panel in Manrope */}
-              <div className="pt-2 border-t border-[#778568]/25">
-                <div className="flex items-center justify-between gap-2 mb-2.5">
-                  <span className="font-mono text-[10px] text-[#A9AA9D] tracking-[0.16em]">
+              {/* Collapsible Verbatim Transcript Panel */}
+              {transcriptVisible && (
+                <div
+                  id="black-box-intro-transcript"
+                  className="bg-[#111614]/90 border border-[#778568]/30 p-4 space-y-2 font-sans text-xs sm:text-[13px] text-[#E7E6D9]/85 leading-relaxed"
+                >
+                  <div className="font-mono text-[10px] text-[#C38A42] tracking-[0.16em] mb-1">
                     RECORDED TRANSCRIPT · INTRO BRIEFING
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setTranscriptVisible((prev) => !prev)}
-                    aria-expanded={transcriptVisible}
-                    aria-controls="black-box-intro-transcript"
-                    className="inline-flex items-center gap-1 font-sans text-xs font-medium text-[#C38A42] hover:underline focus-visible:outline-2 focus-visible:outline-[#C38A42]"
-                  >
-                    <span>{transcriptVisible ? 'Hide Transcript' : 'Show Transcript'}</span>
-                    {transcriptVisible ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-
-                {transcriptVisible && (
-                  <div
-                    id="black-box-intro-transcript"
-                    className="bg-[#111614]/85 border border-[#778568]/25 p-4 space-y-2.5 font-sans text-xs sm:text-[13px] text-[#E7E6D9]/85 leading-relaxed"
-                  >
-                    {BLACK_BOX_DATA.introAudio.transcript.map((line, idx) => (
-                      <p key={idx}>{line}</p>
-                    ))}
                   </div>
-                )}
-              </div>
+                  {BLACK_BOX_DATA.introAudio.transcript.map((line, idx) => (
+                    <p key={idx}>{line}</p>
+                  ))}
+                </div>
+              )}
             </div>
-          </motion.div>
+          </div>
         </div>
 
-        {/* Full-Width Chapter Index Below Hero Split */}
-        <div className="mt-16 pt-8 border-t border-[#778568]/25 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        {/* Full-Width Chapter Index Strip */}
+        <div className="mt-8 sm:mt-10 pt-6 border-t border-[#778568]/25 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {NAVIGATION_SECTIONS.map((sec) => (
             <a
               key={sec.id}
               href={`#${sec.id}`}
-              className="p-3.5 bg-[#252F28]/30 hover:bg-[#252F28]/70 border border-[#778568]/30 hover:border-[#C38A42]/50 transition-colors group focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+              className="min-h-[64px] p-3.5 bg-[#252F28]/30 hover:bg-[#252F28]/70 border border-[#778568]/30 hover:border-[#C38A42]/50 transition-colors group flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-[#C38A42]"
             >
               <div className="font-mono text-[11px] text-[#C38A42] mb-1">
                 {sec.index}
               </div>
-              <div className="font-sans text-xs font-medium text-[#E7E6D9] group-hover:text-[#C38A42] transition-colors truncate">
-                {sec.label}
+              <div className="space-y-0.5">
+                <div className="font-sans text-xs font-medium text-[#E7E6D9] group-hover:text-[#C38A42] transition-colors leading-snug break-words">
+                  {sec.label}
+                </div>
+                <div className="font-mono text-[10px] text-[#A9AA9D] leading-tight break-words">
+                  {sec.recruiterCue}
+                </div>
               </div>
             </a>
           ))}

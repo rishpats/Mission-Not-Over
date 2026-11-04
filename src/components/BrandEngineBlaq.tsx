@@ -23,6 +23,8 @@ import {
 } from '../data/portfolioData';
 import { useAudioCoordinator } from '../context/AudioCoordinatorContext';
 
+import { useModalDialog } from '../utils/useModalDialog';
+
 interface LightboxState {
   items: {
     id: string;
@@ -36,8 +38,8 @@ interface LightboxState {
 
 /**
  * Verifies that a local image asset actually loads and decodes as a valid image
- * using an HTMLImageElement onload/onerror check (with a fetch content-type fallback).
- * Never relies on the HTTP Content-Length header.
+ * using an HTMLImageElement onload/onerror check.
+ * Never relies on the HTTP Content-Length header or redundant fallback HEAD requests.
  */
 function verifyImageLoads(src: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -55,14 +57,8 @@ function verifyImageLoads(src: string): Promise<boolean> {
       finish(img.naturalWidth > 0 && img.naturalHeight > 0);
     };
 
-    img.onerror = async () => {
-      try {
-        const res = await fetch(src, { method: 'HEAD' });
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        finish(res.ok && contentType.startsWith('image/'));
-      } catch {
-        finish(false);
-      }
+    img.onerror = () => {
+      finish(false);
     };
 
     img.src = src;
@@ -105,7 +101,13 @@ function useVerifiedImageAssets<T extends { id: string; src: string }>(
       })
     ).then((results) => {
       if (!isMounted) return;
-      setVerifiedItems(results.filter((r): r is T => r !== null));
+      const valid: T[] = [];
+      for (const item of results) {
+        if (item !== null) {
+          valid.push(item);
+        }
+      }
+      setVerifiedItems(valid);
       setHasChecked(true);
     });
 
@@ -210,7 +212,7 @@ function CampaignCarouselCard({
   };
 
   return (
-    <div className="bg-[#252F28]/40 border border-[#778568]/35 p-6 sm:p-10 space-y-8">
+    <div className="bg-[#252F28]/40 border border-[#778568]/35 p-4 sm:p-10 space-y-8">
       {/* Header Row: Campaign Title, PDF Controls, and Prev/Next Navigation */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#778568]/25">
         <div className="space-y-2 max-w-2xl">
@@ -240,7 +242,7 @@ function CampaignCarouselCard({
                 rel="noopener noreferrer"
                 title={`${campaign.title} — Original PDF`}
                 aria-label={`Open ${campaign.title} Original PDF`}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#C38A42]/60 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#C38A42]/60 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
               >
                 <FileText className="w-3.5 h-3.5 text-[#C38A42]" />
                 <span>Open Original PDF</span>
@@ -251,7 +253,7 @@ function CampaignCarouselCard({
                 download={campaign.pdfDownloadName}
                 title={`Download ${campaign.title} — Original PDF`}
                 aria-label={`Download ${campaign.title} Original PDF`}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
               >
                 <Download className="w-3.5 h-3.5 text-[#C38A42]" />
                 <span>Download PDF</span>
@@ -271,7 +273,7 @@ function CampaignCarouselCard({
             onClick={handlePrev}
             disabled={totalSlides === 0}
             aria-label={`Previous slide in ${campaign.title}`}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#C38A42]"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Previous</span>
@@ -281,7 +283,7 @@ function CampaignCarouselCard({
             onClick={handleNext}
             disabled={totalSlides === 0}
             aria-label={`Next slide in ${campaign.title}`}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#C38A42]"
           >
             <span>Next</span>
             <ChevronRight className="w-4 h-4" />
@@ -293,7 +295,7 @@ function CampaignCarouselCard({
       {activeSlide ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Column (8 Cols): Uncropped Slide Stage (object-fit: contain) */}
-          <div className="lg:col-span-8 bg-[#111614] border border-[#778568]/35 relative min-h-[340px] sm:min-h-[480px] flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+          <div className="lg:col-span-8 bg-[#111614] border border-[#778568]/35 relative min-h-[280px] sm:min-h-[480px] flex items-center justify-center p-3 sm:p-6 overflow-hidden">
             <button
               type="button"
               onClick={() =>
@@ -314,6 +316,8 @@ function CampaignCarouselCard({
                 key={activeSlide.src}
                 src={activeSlide.src}
                 alt={activeSlide.title}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="max-h-[540px] w-auto max-w-full object-contain transition-opacity duration-200"
               />
@@ -377,7 +381,7 @@ function CampaignCarouselCard({
                       onClick={() => setCurrentIndex(idx)}
                       aria-label={`Select slide ${indicatorLabel} in ${campaign.title}`}
                       aria-current={isSelected ? 'true' : undefined}
-                      className={`py-2 px-1.5 font-mono text-xs tabular-nums border transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42] ${
+                      className={`min-h-[40px] py-2 px-1.5 font-mono text-xs tabular-nums border transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42] ${
                         isSelected
                           ? 'bg-[#C38A42] text-[#111614] border-[#C38A42] font-medium'
                           : 'bg-[#111614] text-[#A9AA9D] border-[#778568]/35 hover:text-[#E7E6D9] hover:border-[#778568]/70'
@@ -499,7 +503,7 @@ function ReelPlayerCard({ reel }: { reel: BlaqReelItem }) {
   };
 
   return (
-    <article className="bg-[#111614] border border-[#778568]/45 flex flex-col justify-between overflow-hidden shadow-xl">
+    <article className="bg-[#111614] border border-[#778568]/45 flex flex-col justify-between overflow-hidden shadow-xl max-w-[320px] sm:max-w-[350px] md:max-w-none mx-auto w-full">
       <div>
         {/* Top Telemetry Bar */}
         <div className="px-4 py-2.5 bg-[#111614] border-b border-[#778568]/30 flex items-center justify-between font-mono text-[10px] text-[#A9AA9D] tracking-[0.14em]">
@@ -572,7 +576,7 @@ function ReelPlayerCard({ reel }: { reel: BlaqReelItem }) {
             onClick={handleTogglePlay}
             disabled={videoError}
             aria-label={isPlaying ? `Pause ${reel.title}` : `Play ${reel.title}`}
-            className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-sans font-semibold tracking-wider border transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42] disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-sans font-semibold tracking-wider border transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42] disabled:opacity-40 disabled:cursor-not-allowed ${
               isPlaying
                 ? 'bg-[#C38A42] text-[#111614] border-[#C38A42]'
                 : 'bg-[#252F28] text-[#E7E6D9] border-[#C38A42]/70 hover:border-[#C38A42] hover:text-[#C38A42]'
@@ -596,7 +600,7 @@ function ReelPlayerCard({ reel }: { reel: BlaqReelItem }) {
             onClick={handleToggleMute}
             disabled={videoError}
             aria-label={isMuted ? `Unmute ${reel.title}` : `Mute ${reel.title}`}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-sans font-semibold bg-[#111614] text-[#A9AA9D] hover:text-[#E7E6D9] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-sans font-semibold bg-[#111614] text-[#A9AA9D] hover:text-[#E7E6D9] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42] disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4 text-[#C38A42]" />
@@ -665,36 +669,34 @@ export function BrandEngineBlaq() {
   // =========================================================================
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
 
-  useEffect(() => {
-    if (!lightbox) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setLightbox(null);
-      } else if (e.key === 'ArrowLeft') {
-        setLightbox((prev) =>
-          prev
-            ? {
-                ...prev,
-                index:
-                  prev.index === 0 ? prev.items.length - 1 : prev.index - 1,
-              }
-            : null
-        );
-      } else if (e.key === 'ArrowRight') {
-        setLightbox((prev) =>
-          prev
-            ? {
-                ...prev,
-                index:
-                  prev.index === prev.items.length - 1 ? 0 : prev.index + 1,
-              }
-            : null
-        );
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightbox]);
+  const handleLightboxPrev = useCallback(() => {
+    setLightbox((prev) =>
+      prev
+        ? {
+            ...prev,
+            index: prev.index === 0 ? prev.items.length - 1 : prev.index - 1,
+          }
+        : null
+    );
+  }, []);
+
+  const handleLightboxNext = useCallback(() => {
+    setLightbox((prev) =>
+      prev
+        ? {
+            ...prev,
+            index: prev.index === prev.items.length - 1 ? 0 : prev.index + 1,
+          }
+        : null
+    );
+  }, []);
+
+  const { dialogRef, closeButtonRef } = useModalDialog({
+    isOpen: Boolean(lightbox),
+    onClose: () => setLightbox(null),
+    onPrev: lightbox && lightbox.items.length > 1 ? handleLightboxPrev : undefined,
+    onNext: lightbox && lightbox.items.length > 1 ? handleLightboxNext : undefined,
+  });
 
   const activeLightboxItem = lightbox
     ? lightbox.items[lightbox.index]
@@ -744,7 +746,7 @@ export function BrandEngineBlaq() {
       {/* ===================================================================
           3. IN MOTION — INSTAGRAM REEL SHOWCASE (Three Vertical 9:16 Reels)
       =================================================================== */}
-      <div className="bg-[#252F28]/40 border border-[#778568]/35 p-6 sm:p-10 space-y-8">
+      <div className="bg-[#252F28]/40 border border-[#778568]/35 p-4 sm:p-10 space-y-8">
         <div className="pb-5 border-b border-[#778568]/25 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] mb-1.5">
@@ -885,7 +887,7 @@ export function BrandEngineBlaq() {
               const hasCaption = Boolean(item.caption && item.caption.trim().length > 0);
               return (
                 <figure key={item.id} className="space-y-3 group">
-                  <div className="relative bg-[#111614] border border-[#778568]/35 p-4 sm:p-6 h-[420px] sm:h-[480px] flex items-center justify-center overflow-hidden">
+                  <div className="relative bg-[#111614] border border-[#778568]/35 p-3 sm:p-6 h-[340px] sm:h-[480px] flex items-center justify-center overflow-hidden">
                     <button
                       type="button"
                       onClick={() =>
@@ -915,7 +917,7 @@ export function BrandEngineBlaq() {
                         })
                       }
                       aria-label={`Inspect LinkedIn post ${idx + 1} in fullscreen`}
-                      className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-sans font-semibold bg-[#111614]/90 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                      className="min-h-[38px] absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-sans font-semibold bg-[#111614]/90 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                     >
                       <Maximize2 className="w-3.5 h-3.5" />
                       <span>Fullscreen</span>
@@ -1096,36 +1098,44 @@ export function BrandEngineBlaq() {
           role="dialog"
           aria-modal="true"
           aria-label={activeLightboxItem.title}
+          onClick={() => setLightbox(null)}
           className="fixed inset-0 z-50 bg-[#111614]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
         >
-          <div className="max-w-5xl w-full bg-[#252F28] border border-[#778568]/50 overflow-hidden shadow-2xl">
-            <div className="px-5 py-3.5 bg-[#111614] border-b border-[#778568]/30 flex items-center justify-between gap-4">
-              <div className="font-mono text-xs text-[#C38A42]">
+          <div
+            ref={dialogRef}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-5xl w-full bg-[#252F28] border border-[#778568]/50 overflow-hidden shadow-2xl focus:outline-none"
+          >
+            <div className="px-4 sm:px-5 py-3.5 bg-[#111614] border-b border-[#778568]/30 flex items-center justify-between gap-4">
+              <div className="font-mono text-xs text-[#C38A42] min-w-0 truncate">
                 {String(lightbox.index + 1).padStart(2, '0')}/
                 {String(lightbox.items.length).padStart(2, '0')} ·{' '}
                 {activeLightboxItem.title}
               </div>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={() => setLightbox(null)}
                 aria-label="Close full-screen view"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-sans font-semibold bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-sans font-semibold bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 shrink-0 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
               >
                 <span>Close</span>
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-[#111614] min-h-[340px] max-h-[70vh] flex items-center justify-center p-6 overflow-auto">
+            <div className="bg-[#111614] min-h-[280px] sm:min-h-[340px] max-h-[68vh] flex items-center justify-center p-4 sm:p-6 overflow-auto">
               <img
                 src={activeLightboxItem.src}
                 alt={activeLightboxItem.title}
+                decoding="async"
                 referrerPolicy="no-referrer"
-                className="max-h-[62vh] w-auto max-w-full object-contain"
+                className="max-h-[60vh] w-auto max-w-full object-contain"
               />
             </div>
 
-            <div className="p-5 bg-[#252F28] border-t border-[#778568]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 bg-[#252F28] border-t border-[#778568]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1 max-w-2xl">
                 <p className="font-sans text-sm text-[#E7E6D9] leading-relaxed">
                   {activeLightboxItem.caption}
@@ -1141,40 +1151,18 @@ export function BrandEngineBlaq() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      setLightbox((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              index:
-                                prev.index === 0
-                                  ? prev.items.length - 1
-                                  : prev.index - 1,
-                            }
-                          : null
-                      )
-                    }
-                    className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40"
+                    onClick={handleLightboxPrev}
+                    aria-label="Previous item in full-screen view"
+                    className="min-h-[44px] inline-flex items-center gap-1 px-4 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Prev</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      setLightbox((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              index:
-                                prev.index === prev.items.length - 1
-                                  ? 0
-                                  : prev.index + 1,
-                            }
-                          : null
-                      )
-                    }
-                    className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40"
+                    onClick={handleLightboxNext}
+                    aria-label="Next item in full-screen view"
+                    className="min-h-[44px] inline-flex items-center gap-1 px-4 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-4 h-4" />

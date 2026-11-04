@@ -78,9 +78,8 @@ export function AudioLogPlayer({
     [recording.id, registerAudio]
   );
 
-  // Verify actual audio file existence and read cached metadata on mount
+  // Read cached metadata on mount if already available on the native <audio> element
   useEffect(() => {
-    let isMounted = true;
     const audio = audioRef.current;
 
     if (
@@ -92,25 +91,6 @@ export function AudioLogPlayer({
       setDuration(audio.duration);
       setMediaMissingOrError(false);
     }
-
-    fetch(recording.audioSrc, { method: 'HEAD' })
-      .then((res) => {
-        if (!isMounted) return;
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || contentType.includes('text/html')) {
-          setMediaMissingOrError(true);
-          setIsPlaying(false);
-        }
-      })
-      .catch(() => {
-        if (!isMounted) return;
-        setMediaMissingOrError(true);
-        setIsPlaying(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
   }, [recording.audioSrc]);
 
   // Keep local state synced if another track starts playing
@@ -183,18 +163,18 @@ export function AudioLogPlayer({
     <article
       id={`chapter-${recording.id}`}
       aria-labelledby={`heading-${recording.id}`}
-      className="relative pl-7 sm:pl-12 pb-16 sm:pb-20 last:pb-6 scroll-mt-28 group"
+      className="relative pl-5 sm:pl-12 pb-14 sm:pb-20 last:pb-6 scroll-mt-28 group"
     >
       {/* Editorial Vertical Timeline Spine Line */}
       <div
         aria-hidden="true"
-        className="absolute left-[7px] sm:left-[11px] top-2 bottom-0 w-px bg-[#778568]/35 group-last:bg-gradient-to-b group-last:from-[#778568]/35 group-last:to-transparent"
+        className="absolute left-[6px] sm:left-[11px] top-2 bottom-0 w-px bg-[#778568]/35 group-last:bg-gradient-to-b group-last:from-[#778568]/35 group-last:to-transparent"
       />
 
       {/* Timeline Waypoint Marker */}
       <div
         aria-hidden="true"
-        className={`absolute left-0 sm:left-1 top-2 w-4 h-4 rounded-full border transition-colors duration-200 flex items-center justify-center ${
+        className={`absolute left-0 sm:left-1 top-2 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border transition-colors duration-200 flex items-center justify-center ${
           isPlaying
             ? 'bg-[#C38A42] border-[#E7E6D9] shadow-[0_0_12px_rgba(195,138,66,0.5)]'
             : 'bg-[#111614] border-[#C38A42]/80 group-hover:border-[#C38A42]'
@@ -275,7 +255,7 @@ export function AudioLogPlayer({
 
       {/* Chapter Card Container */}
       <div
-        className={`border transition-colors duration-200 p-6 sm:p-8 lg:p-10 ${
+        className={`border transition-colors duration-200 p-4 sm:p-8 lg:p-10 ${
           isPlaying
             ? 'bg-[#252F28]/60 border-[#C38A42]/65'
             : 'bg-[#252F28]/35 border-[#778568]/35 hover:border-[#778568]/55'
@@ -333,6 +313,7 @@ export function AudioLogPlayer({
                   src={recording.photoSrc}
                   alt={recording.photoCaption || recording.title}
                   loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onLoad={() => setPhotoLoaded(true)}
                   onError={() => {
@@ -389,7 +370,7 @@ export function AudioLogPlayer({
                       ? `Pause ${recording.title}`
                       : `Play ${recording.title}`
                   }
-                  className={`inline-flex items-center justify-center gap-2.5 px-5 py-2.5 text-xs font-sans font-semibold tracking-wider border transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#C38A42] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2.5 px-5 py-2.5 text-xs font-sans font-semibold tracking-wider border transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#C38A42] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                     isPlaying
                       ? 'bg-[#C38A42] text-[#111614] border-[#C38A42]'
                       : 'bg-[#252F28] text-[#E7E6D9] border-[#778568]/50 hover:border-[#C38A42] hover:text-[#C38A42]'
@@ -413,7 +394,7 @@ export function AudioLogPlayer({
                   )}
                 </button>
 
-                <div className="flex-1 flex flex-col gap-1">
+                <div className="w-full flex-1 min-w-0 flex flex-col gap-1">
                   <label htmlFor={`seek-${recording.id}`} className="sr-only">
                     Seek playback position for {recording.title}
                   </label>
@@ -471,8 +452,8 @@ export function AudioLogPlayer({
             )}
 
             {/* Full Written Transcript Panel (Visible by Default) */}
-            <div className="bg-[#111614]/65 border border-[#778568]/30 p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-4 pb-3 mb-4 border-b border-[#778568]/25">
+            <div className="pt-5 border-t border-[#778568]/30">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <span className="font-mono text-[11px] text-[#A9AA9D] tracking-[0.14em]">
                   VERBATIM WRITTEN TRANSCRIPT · LOG {logNumber}
                 </span>
@@ -481,7 +462,7 @@ export function AudioLogPlayer({
                   onClick={() => setTranscriptVisible((prev) => !prev)}
                   aria-expanded={transcriptVisible}
                   aria-controls={`transcript-${recording.id}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-sans font-medium text-[#C38A42] hover:underline focus-visible:outline-2 focus-visible:outline-[#C38A42] focus-visible:outline-offset-2"
+                  className="min-h-[38px] px-1 inline-flex items-center gap-1.5 text-xs font-sans font-medium text-[#C38A42] hover:text-[#E7E6D9] tactile-control cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C38A42] focus-visible:outline-offset-2"
                 >
                   <span>
                     {transcriptVisible ? 'Collapse Transcript' : 'Show Transcript'}
@@ -497,7 +478,7 @@ export function AudioLogPlayer({
               {transcriptVisible && (
                 <div
                   id={`transcript-${recording.id}`}
-                  className="space-y-3.5 font-sans text-sm sm:text-[15px] text-[#E7E6D9]/90 leading-[1.78] max-w-[66ch]"
+                  className="border-l-2 border-[#C38A42]/45 pl-4 sm:pl-6 py-1 space-y-3.5 font-sans text-sm sm:text-[15px] text-[#E7E6D9]/90 leading-[1.78] editorial-measure"
                 >
                   {recording.transcript.map((paragraph, idx) => (
                     <p key={idx}>{paragraph}</p>
@@ -511,7 +492,7 @@ export function AudioLogPlayer({
               {prevLog ? (
                 <a
                   href={`#chapter-${prevLog.id}`}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-sans font-medium text-[#A9AA9D] hover:text-[#C38A42] bg-[#111614]/80 border border-[#778568]/35 hover:border-[#C38A42]/60 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 text-xs font-sans font-medium text-[#A9AA9D] hover:text-[#C38A42] bg-[#111614]/80 border border-[#778568]/35 hover:border-[#C38A42]/60 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                 >
                   <ArrowUpLeft className="w-3.5 h-3.5 text-[#C38A42]" />
                   <span>Previous: {prevLog.title.split('—')[0].trim()}</span>
@@ -525,7 +506,7 @@ export function AudioLogPlayer({
               {nextLog ? (
                 <a
                   href={`#chapter-${nextLog.id}`}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-sans font-medium text-[#E7E6D9] hover:text-[#C38A42] bg-[#111614]/80 border border-[#778568]/35 hover:border-[#C38A42]/60 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 text-xs font-sans font-medium text-[#E7E6D9] hover:text-[#C38A42] bg-[#111614]/80 border border-[#778568]/35 hover:border-[#C38A42]/60 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                 >
                   <span>Next: {nextLog.title.split('—')[0].trim()}</span>
                   <ArrowDownRight className="w-3.5 h-3.5 text-[#C38A42]" />
@@ -533,7 +514,7 @@ export function AudioLogPlayer({
               ) : (
                 <a
                   href="#the-operator"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-sans font-medium text-[#C38A42] hover:text-[#E7E6D9] bg-[#111614]/80 border border-[#C38A42]/50 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 text-xs font-sans font-medium text-[#C38A42] hover:text-[#E7E6D9] bg-[#111614]/80 border border-[#C38A42]/50 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                 >
                   <span>Proceed to Section 03 · The Operator</span>
                   <ArrowDownRight className="w-3.5 h-3.5" />

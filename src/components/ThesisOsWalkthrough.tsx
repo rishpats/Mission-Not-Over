@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { THESIS_OS_DATA } from '../data/portfolioData';
+import { useModalDialog } from '../utils/useModalDialog';
 
 /**
  * 04.A ThesisOS — IN PROGRESS Product Walkthrough & Build Status Component
@@ -28,41 +29,32 @@ export function ThesisOsWalkthrough() {
   const activeScreen = screenshots[currentIndex];
   const isCurrentMissing = Boolean(failedScreens[activeScreen.id]);
 
-  const handlePrev = () => {
+  const handlePrev = useCallback(() => {
     setCurrentIndex((prev) => (prev === 0 ? totalSteps - 1 : prev - 1));
-  };
+  }, [totalSteps]);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     setCurrentIndex((prev) => (prev === totalSteps - 1 ? 0 : prev + 1));
-  };
+  }, [totalSteps]);
 
-  // Keyboard navigation when fullscreen viewer is open
-  useEffect(() => {
-    if (!lightboxOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setLightboxOpen(false);
-      } else if (e.key === 'ArrowLeft') {
-        setCurrentIndex((prev) => (prev === 0 ? totalSteps - 1 : prev - 1));
-      } else if (e.key === 'ArrowRight') {
-        setCurrentIndex((prev) => (prev === totalSteps - 1 ? 0 : prev + 1));
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxOpen, totalSteps]);
+  const { dialogRef, closeButtonRef } = useModalDialog({
+    isOpen: lightboxOpen,
+    onClose: () => setLightboxOpen(false),
+    onPrev: handlePrev,
+    onNext: handleNext,
+  });
 
   return (
-    <div className="bg-[#252F28]/45 border border-[#778568]/35 p-6 sm:p-10 space-y-10">
+    <div className="bg-[#252F28]/40 border border-[#778568]/35 p-4 sm:p-10 space-y-12">
       {/* ===================================================================
           1. HEADER, IN PROGRESS STATUS & PROTOTYPE FINANCIAL DISCLAIMER
       =================================================================== */}
-      <div className="space-y-4 pb-6 border-b border-[#778568]/25">
+      <div className="space-y-4 pb-7 border-b border-[#778568]/25">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em]">
-            SYSTEM BUILD · STATUS: {THESIS_OS_DATA.statusBadge}
+            SYSTEM BUILD · PERSONAL VALUATION WORKBENCH
           </span>
-          <span className="px-3 py-1 bg-[#111614] border border-[#C38A42]/60 font-mono text-[11px] text-[#C38A42] tracking-wider">
+          <span className="px-3.5 py-1 bg-[#111614] border border-[#C38A42]/70 font-mono text-[11px] text-[#C38A42] tracking-[0.14em]">
             {THESIS_OS_DATA.statusBadge} · PERSONAL SOFTWARE PROTOTYPE
           </span>
         </div>
@@ -71,11 +63,11 @@ export function ThesisOsWalkthrough() {
           {THESIS_OS_DATA.name} — {THESIS_OS_DATA.statusBadge}
         </h3>
 
-        <p className="font-sans text-base font-medium text-[#E7E6D9]/90 max-w-3xl leading-relaxed">
+        <p className="font-sans text-base font-medium text-[#E7E6D9]/90 editorial-measure leading-relaxed">
           {THESIS_OS_DATA.tagline}
         </p>
 
-        <p className="font-sans text-sm text-[#A9AA9D] leading-relaxed max-w-3xl">
+        <p className="font-sans text-sm text-[#A9AA9D] leading-[1.72] editorial-measure">
           {THESIS_OS_DATA.description}
         </p>
 
@@ -85,28 +77,28 @@ export function ThesisOsWalkthrough() {
       </div>
 
       {/* ===================================================================
-          2. CONCISE 5-PART PRODUCT-DEVELOPMENT NARRATIVE
+          2. CONCISE 5-PART PRODUCT-DEVELOPMENT NARRATIVE (Open Editorial Strip)
       =================================================================== */}
-      <div className="space-y-4">
+      <div className="space-y-5">
         <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em]">
           PRODUCT DEVELOPMENT NARRATIVE · THESISOS ({THESIS_OS_DATA.statusBadge})
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           {THESIS_OS_DATA.narrative.map((item) => (
             <div
               key={item.code}
-              className="bg-[#111614]/85 border border-[#778568]/30 p-5 flex flex-col justify-between space-y-2.5"
+              className="border-t-2 border-[#778568]/40 hover:border-[#C38A42]/75 pt-4 pr-2 flex flex-col justify-between space-y-2.5 tactile-control"
             >
               <div className="space-y-1.5">
                 <div className="font-mono text-[10px] text-[#C38A42] tracking-[0.14em]">
                   {item.code}
                 </div>
-                <h4 className="font-serif text-xl text-[#E7E6D9]">
+                <h4 className="font-serif text-xl sm:text-2xl text-[#E7E6D9] leading-snug">
                   {item.title}
                 </h4>
               </div>
-              <p className="font-sans text-xs text-[#A9AA9D] leading-relaxed">
+              <p className="font-sans text-xs sm:text-[13px] text-[#A9AA9D] leading-relaxed">
                 {item.body}
               </p>
             </div>
@@ -117,7 +109,7 @@ export function ThesisOsWalkthrough() {
       {/* ===================================================================
           3. FIVE-SCREENSHOT EDITORIAL PRODUCT WALKTHROUGH (01 -> 02 -> 04 -> 05 -> 03)
       =================================================================== */}
-      <div className="bg-[#111614]/65 border border-[#778568]/35 p-5 sm:p-8 space-y-6">
+      <div className="bg-[#111614]/65 border border-[#778568]/35 p-4 sm:p-8 space-y-6">
         {/* Walkthrough Top Controls Bar */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#778568]/25">
           <div className="space-y-1.5 max-w-2xl">
@@ -138,7 +130,7 @@ export function ThesisOsWalkthrough() {
               type="button"
               onClick={handlePrev}
               aria-label="Previous ThesisOS screenshot"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Previous</span>
@@ -147,7 +139,7 @@ export function ThesisOsWalkthrough() {
               type="button"
               onClick={handleNext}
               aria-label="Next ThesisOS screenshot"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
             >
               <span>Next</span>
               <ChevronRight className="w-4 h-4" />
@@ -156,7 +148,7 @@ export function ThesisOsWalkthrough() {
               type="button"
               onClick={() => setLightboxOpen(true)}
               aria-label={`Open ${activeScreen.title} in fullscreen view`}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#C38A42]/60 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#C38A42]/60 hover:border-[#C38A42] transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
             >
               <Maximize2 className="w-3.5 h-3.5 text-[#C38A42]" />
               <span>Fullscreen View</span>
@@ -165,7 +157,7 @@ export function ThesisOsWalkthrough() {
         </div>
 
         {/* Uncropped Widescreen Screenshot Stage (1535x730 native ratio preserved via object-contain) */}
-        <div className="bg-[#111614] border border-[#778568]/35 relative min-h-[260px] sm:min-h-[440px] flex items-center justify-center p-3 sm:p-5 overflow-hidden">
+        <div className="bg-[#111614] border border-[#778568]/35 relative min-h-[240px] sm:min-h-[440px] flex items-center justify-center p-3 sm:p-5 overflow-hidden">
           {!isCurrentMissing ? (
             <button
               type="button"
@@ -177,6 +169,8 @@ export function ThesisOsWalkthrough() {
                 key={activeScreen.src}
                 src={activeScreen.src}
                 alt={activeScreen.title}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() =>
                   setFailedScreens((prev) => ({
@@ -354,20 +348,27 @@ export function ThesisOsWalkthrough() {
           role="dialog"
           aria-modal="true"
           aria-label={`ThesisOS Fullscreen View — ${activeScreen.title}`}
+          onClick={() => setLightboxOpen(false)}
           className="fixed inset-0 z-50 bg-[#111614]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
         >
-          <div className="max-w-6xl w-full bg-[#252F28] border border-[#778568]/50 overflow-hidden shadow-2xl">
+          <div
+            ref={dialogRef}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-6xl w-full bg-[#252F28] border border-[#778568]/50 overflow-hidden shadow-2xl focus:outline-none"
+          >
             {/* Top Bar */}
-            <div className="px-5 py-3.5 bg-[#111614] border-b border-[#778568]/30 flex flex-wrap items-center justify-between gap-4">
+            <div className="px-4 sm:px-5 py-3.5 bg-[#111614] border-b border-[#778568]/30 flex flex-wrap items-center justify-between gap-4">
               <div className="font-mono text-xs text-[#C38A42]">
                 {activeScreen.stepCode} · THESISOS ({THESIS_OS_DATA.statusBadge}) ·{' '}
                 {activeScreen.title}
               </div>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={() => setLightboxOpen(false)}
                 aria-label="Close fullscreen view"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-sans font-semibold bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-sans font-semibold bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
               >
                 <span>Close</span>
                 <X className="w-4 h-4" />
@@ -375,17 +376,18 @@ export function ThesisOsWalkthrough() {
             </div>
 
             {/* Uncropped Widescreen Image Area */}
-            <div className="bg-[#111614] min-h-[320px] max-h-[72vh] flex items-center justify-center p-4 sm:p-6 overflow-auto">
+            <div className="bg-[#111614] min-h-[260px] sm:min-h-[320px] max-h-[72vh] flex items-center justify-center p-4 sm:p-6 overflow-auto">
               <img
                 src={activeScreen.src}
                 alt={activeScreen.title}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="max-h-[66vh] w-auto max-w-full object-contain"
               />
             </div>
 
             {/* Modal Footer: Caption, Prototype Disclaimer & Prev/Next Controls */}
-            <div className="p-5 bg-[#252F28] border-t border-[#778568]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 bg-[#252F28] border-t border-[#778568]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1 max-w-3xl">
                 <p className="font-sans text-sm text-[#E7E6D9] leading-relaxed">
                   {activeScreen.caption}
@@ -400,7 +402,7 @@ export function ThesisOsWalkthrough() {
                   type="button"
                   onClick={handlePrev}
                   aria-label="Previous ThesisOS screenshot"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Previous</span>
@@ -409,7 +411,7 @@ export function ThesisOsWalkthrough() {
                   type="button"
                   onClick={handleNext}
                   aria-label="Next ThesisOS screenshot"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                 >
                   <span>Next</span>
                   <ChevronRight className="w-4 h-4" />

@@ -41,6 +41,14 @@
     font-weight: 400;
   }
 
+  p {
+    text-rendering: optimizeLegibility;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -56,13 +64,37 @@
   }
 }
 
+.editorial-heading-balance {
+  text-wrap: balance;
+}
+
+.editorial-measure {
+  max-width: 65ch;
+}
+
+.tactile-control {
+  transition:
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 /* Tactile physical recorder range scrubber */
 input[type="range"].flight-scrubber {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
-  height: 24px;
+  height: 28px;
+  touch-action: pan-y;
+}
+
+@media (pointer: coarse) {
+  input[type="range"].flight-scrubber {
+    min-height: 44px;
+    height: 44px;
+  }
 }
 
 input[type="range"].flight-scrubber::-webkit-slider-runnable-track {
@@ -83,6 +115,14 @@ input[type="range"].flight-scrubber::-webkit-slider-thumb {
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease;
 }
 
+@media (pointer: coarse) {
+  input[type="range"].flight-scrubber::-webkit-slider-thumb {
+    margin-top: -8px;
+    height: 19px;
+    width: 10px;
+  }
+}
+
 input[type="range"].flight-scrubber:hover::-webkit-slider-thumb {
   background-color: #d79c52;
   transform: scaleY(1.12);
@@ -100,6 +140,13 @@ input[type="range"].flight-scrubber::-moz-range-thumb {
   width: 7px;
   border-radius: 1px;
   border: 1px solid #E7E6D9;
+}
+
+@media (pointer: coarse) {
+  input[type="range"].flight-scrubber::-moz-range-thumb {
+    height: 19px;
+    width: 10px;
+  }
 }
 
 input[type="range"].flight-scrubber:focus-visible {

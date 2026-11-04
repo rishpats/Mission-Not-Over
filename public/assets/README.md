@@ -3,15 +3,23 @@
 Place your actual media files in the folders below. The portfolio references these exact paths:
 
 ## 0. Personal Hero Photograph (`public/assets/photos/personal/`)
-- `public/assets/photos/personal/black-box-hero.jpg` — Canonical hero photograph in **01. THE BLACK BOX** (Until supplied, a restrained SVG aviation-inspired instrument visual is displayed).
+- `public/assets/photos/personal/saluting-portrait.png` — Canonical saluting portrait (`550 × 585`, `516,291` bytes) displayed in **01. THE BLACK BOX** (`PERSONAL ARCHIVE · PORTRAIT 01`).
+- `public/assets/photos/personal/black-box-hero.jpg` — Preserved archive hero photograph in `public/assets/photos/personal/`.
 
 ## 1. Audio Recordings (`public/assets/audio/`)
-- `public/assets/audio/intro.mp3` — Introductory audio briefing in **01. THE BLACK BOX**
-- `public/assets/audio/log-001.mp3` — LOG 001 — THE PERSON I GREW UP WATCHING
-- `public/assets/audio/log-002.mp3` — LOG 002 — THE DREAM
-- `public/assets/audio/log-003.mp3` — LOG 003 — THE REJECTION
-- `public/assets/audio/log-004.mp3` — LOG 004 — THE DEBRIEF
-- `public/assets/audio/log-005.mp3` — LOG 005 — A DIFFERENT MISSION
+- `public/assets/audio/intro.mp3` — Introductory audio briefing in **01. THE BLACK BOX** (`382,270` bytes)
+- `public/assets/audio/log-001.mp3` — LOG 001 — THE PERSON I GREW UP WATCHING (`2,055,570` bytes)
+- `public/assets/audio/log-002.mp3` — LOG 002 — THE DREAM (`694,904` bytes)
+- `public/assets/audio/log-003.mp3` — LOG 003 — THE REJECTION (`984,131` bytes)
+- `public/assets/audio/log-004.mp3` — LOG 004 — THE DEBRIEF (`648,092` bytes)
+- `public/assets/audio/log-005.mp3` — LOG 005 — A DIFFERENT MISSION (`586,021` bytes)
+- `public/assets/audio/site-soundtrack.mp3` — Global visitor-controlled ambient soundtrack (`MISSION SOUNDTRACK`):
+  - **Track Title:** Conquest of Eternity
+  - **Creator:** Music for Creators
+  - **Original Source URL:** https://pixabay.com/music/ (Pixabay Stock Music)
+  - **Download & Integration Date:** 2026-11-04
+  - **File Specifications:** `4,225,567` bytes (`256 kbps`, `44.1 kHz`, Joint Stereo MP3, unmodified original upload `site-soundtrack-pixabay.mp3`)
+  - **Licence:** Pixabay Content License — Free for commercial and non-commercial website background audio use without attribution requirement; standalone redistribution or resale of the raw audio file is prohibited.
 
 ## 2. BLAQ Water — THE BRAND ENGINE (`public/assets/blaq-water/`)
 - **Two Separate Carousel Campaigns (`public/assets/blaq-water/carousel/`)**:

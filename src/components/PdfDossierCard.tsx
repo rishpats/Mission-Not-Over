@@ -60,6 +60,23 @@ async function checkPdfHeaderSignature(url: string, signal: AbortSignal): Promis
   }
 }
 
+async function destroyPdfDoc(doc: PDFDocumentProxy | null): Promise<void> {
+  if (!doc) return;
+  const disposable = doc as PDFDocumentProxy & {
+    destroy?: () => Promise<void>;
+    cleanup?: (keepLoadedFonts?: boolean) => Promise<void>;
+  };
+  try {
+    if (typeof disposable.destroy === 'function') {
+      await disposable.destroy();
+    } else if (typeof disposable.cleanup === 'function') {
+      await disposable.cleanup();
+    }
+  } catch {
+    // Ignore cleanup errors on already-terminated worker/doc
+  }
+}
+
 /**
  * Independent PDF.js Case-Study Showcase Component for EP Biocomposites and FanCode
  * inside 04. THE MISSION FILES.
@@ -79,41 +96,84 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
   const [slideAspectRatio, setSlideAspectRatio] = useState<number>(16 / 9);
   const [containerWidth, setContainerWidth] = useState<number>(960);
   const [reloadTrigger, setReloadTrigger] = useState<number>(0);
+  const [shouldLoadPdf, setShouldLoadPdf] = useState<boolean>(false);
 
+  const articleRef = useRef<HTMLElement | null>(null);
   const pdfDocRef = useRef<PDFDocumentProxy | null>(null);
   const activeRenderTaskRef = useRef<RenderTask | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const previewSectionRef = useRef<HTMLDivElement | null>(null);
+  const pendingSlideJumpRef = useRef<number | null>(null);
 
   const { isSimulatingProd } = useAudioCoordinator();
   const isDevMode = import.meta.env.DEV && !isSimulatingProd;
 
-  // Observe desktop stage width so PDF pages always render crisply at the container's true width
+  // Defer PDF fetching and parsing until the card approaches the viewport
   useEffect(() => {
-    const el = stageWrapperRef.current;
-    if (!el) return;
+    if (shouldLoadPdf) return;
+    const el = articleRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldLoadPdf(true);
+      return;
+    }
 
-    const updateWidth = () => {
-      if (el.clientWidth > 100) {
-        setContainerWidth(el.clientWidth);
-      }
-    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadPdf(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '600px 0px' }
+    );
 
-    updateWidth();
-
-    const observer = new ResizeObserver(() => {
-      updateWidth();
-    });
     observer.observe(el);
 
     return () => {
       observer.disconnect();
     };
+  }, [shouldLoadPdf]);
+
+  // Observe desktop stage width with a 120ms debounce so PDF pages render crisply without concurrent resize churn
+  useEffect(() => {
+    const el = stageWrapperRef.current;
+    if (!el) return;
+
+    let debounceTimer: number | null = null;
+
+    const measureNow = () => {
+      if (el.clientWidth > 100) {
+        setContainerWidth((prev) =>
+          Math.abs(prev - el.clientWidth) >= 2 ? el.clientWidth : prev
+        );
+      }
+    };
+
+    measureNow();
+
+    const observer = new ResizeObserver(() => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        measureNow();
+      }, 120);
+    });
+    observer.observe(el);
+
+    return () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      observer.disconnect();
+    };
   }, [viewerState, showDesktopPreview]);
 
-  // Step 1: Load PDF via PDF.js, detect page count automatically, and verify actual page 1 rendering
+  // Step 1: Load PDF via PDF.js once triggered, detect page count automatically, and verify actual page 1 rendering
   useEffect(() => {
+    if (!shouldLoadPdf) return;
+
     let isCancelled = false;
     const abortController = new AbortController();
 
@@ -135,27 +195,25 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
         // 2. Parse PDF document with PDF.js
         const loadingTask = pdfjsLib.getDocument({
           url: deck.pdfSrc,
-          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.624/cmaps/',
-          cMapPacked: true,
         });
         loadingTaskRef.current = loadingTask;
 
         const pdfDoc = await loadingTask.promise;
         if (isCancelled) {
-          await pdfDoc.destroy();
+          await destroyPdfDoc(pdfDoc);
           return;
         }
 
         const numPages = pdfDoc.numPages;
         if (!numPages || numPages < 1) {
-          await pdfDoc.destroy();
+          await destroyPdfDoc(pdfDoc);
           throw new Error('PDF document contains 0 pages');
         }
 
         // 3. Load Page 1 and perform a real verification render to confirm pages actually render
         const firstPage = await pdfDoc.getPage(1);
         if (isCancelled) {
-          await pdfDoc.destroy();
+          await destroyPdfDoc(pdfDoc);
           return;
         }
 
@@ -177,18 +235,23 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
         await verifyTask.promise;
 
         if (isCancelled) {
-          await pdfDoc.destroy();
+          await destroyPdfDoc(pdfDoc);
           return;
         }
 
         // Clean up any previous document instance
         if (pdfDocRef.current) {
-          await pdfDocRef.current.destroy().catch(() => {});
+          await destroyPdfDoc(pdfDocRef.current);
         }
 
         pdfDocRef.current = pdfDoc;
         setDetectedPageCount(numPages);
-        setCurrentPage(1);
+        const initialTarget =
+          pendingSlideJumpRef.current !== null
+            ? Math.max(1, Math.min(numPages, pendingSlideJumpRef.current))
+            : 1;
+        pendingSlideJumpRef.current = null;
+        setCurrentPage(initialTarget);
         setViewerState('verified');
       } catch (err) {
         if (isCancelled) return;
@@ -214,13 +277,13 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
         loadingTaskRef.current.destroy().catch(() => {});
       }
     };
-  }, [deck.pdfSrc, reloadTrigger]);
+  }, [deck.pdfSrc, reloadTrigger, shouldLoadPdf]);
 
   // Cleanup PDFDocumentProxy on unmount
   useEffect(() => {
     return () => {
       if (pdfDocRef.current) {
-        pdfDocRef.current.destroy().catch(() => {});
+        void destroyPdfDoc(pdfDocRef.current);
         pdfDocRef.current = null;
       }
     };
@@ -291,7 +354,15 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
   }, [renderCurrentSlideToCanvas]);
 
   const handleJumpToSlide = (slideNumber: number) => {
-    if (viewerState !== 'verified' || detectedPageCount < 1) return;
+    if (!shouldLoadPdf) {
+      pendingSlideJumpRef.current = slideNumber;
+      setShouldLoadPdf(true);
+      return;
+    }
+    if (viewerState !== 'verified' || detectedPageCount < 1) {
+      pendingSlideJumpRef.current = slideNumber;
+      return;
+    }
     const clamped = Math.max(1, Math.min(detectedPageCount, slideNumber));
     setCurrentPage(clamped);
     if (!showDesktopPreview) {
@@ -302,12 +373,45 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
     }
   };
 
+  const renderSlideCitations = (slides?: number[]) => {
+    if (!slides || slides.length === 0) return null;
+    return (
+      <div className="inline-flex flex-wrap items-center gap-1.5">
+        {slides.map((slideNum) =>
+          viewerState === 'verified' ? (
+            <button
+              key={slideNum}
+              type="button"
+              onClick={() => handleJumpToSlide(slideNum)}
+              className={`px-2 py-0.5 border font-mono text-[10px] tracking-wider transition-colors cursor-pointer ${
+                currentPage === slideNum
+                  ? 'bg-[#C38A42] text-[#111614] border-[#C38A42] font-semibold'
+                  : 'bg-[#111614] hover:bg-[#C38A42] text-[#A9AA9D] hover:text-[#111614] border-[#778568]/40'
+              }`}
+              title={`Jump embedded PDF viewer to Slide ${slideNum}`}
+            >
+              [Slide {slideNum}]
+            </button>
+          ) : (
+            <span
+              key={slideNum}
+              className="px-2 py-0.5 bg-[#111614] text-[#A9AA9D] border border-[#778568]/30 font-mono text-[10px]"
+            >
+              [Slide {slideNum}]
+            </span>
+          )
+        )}
+      </div>
+    );
+  };
+
   return (
     <article
+      ref={articleRef}
       id={`case-showcase-${deck.id}`}
-      className="bg-[#252F28]/45 border border-[#778568]/40 p-6 sm:p-8 lg:p-10 space-y-8"
+      className="bg-[#252F28]/45 border border-[#778568]/40 p-5 sm:p-8 lg:p-10 space-y-6 min-w-0"
     >
-      {/* Top Showcase Header: Code, Explicit Competition Proposal Disclaimer & Titles */}
+      {/* Top Showcase Header: Code, Prominent Competition Disclaimer, Title & One-Line Context */}
       <div className="space-y-4 pb-6 border-b border-[#778568]/30">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -322,26 +426,26 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
               <>
                 <span className="text-[#778568]">·</span>
                 <span className="font-mono text-[11px] text-[#A9AA9D]">
-                  {detectedPageCount} SLIDES DETECTED
+                  {detectedPageCount} SLIDES
                 </span>
               </>
             )}
           </div>
 
-          {/* Required Disclaimer Badge: CASE COMPETITION PROPOSAL · NOT COMPANY IMPLEMENTATION */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#111614] border border-[#C38A42]/60 font-mono text-[11px] text-[#C38A42] tracking-[0.12em]">
+          {/* Required Prominent Disclaimer Badge */}
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#111614] border border-[#C38A42]/65 font-mono text-[11px] text-[#C38A42] tracking-[0.12em]">
             <span>{deck.statusLabel}</span>
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="space-y-2 max-w-3xl">
-            <div className="font-mono text-xs text-[#A9AA9D] uppercase tracking-[0.14em]">
-              {deck.organization} — ORIGINAL CASE COMPETITION PRESENTATION
-            </div>
-            <h4 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#E7E6D9] leading-[1.08]">
-              {deck.proposalTitle}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div className="space-y-1.5 max-w-3xl">
+            <h4 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#E7E6D9] leading-[1.06]">
+              {deck.organization} — {deck.proposalTitle}
             </h4>
+            <p className="font-mono text-xs text-[#A9AA9D] tracking-[0.06em]">
+              {deck.oneLineContext}
+            </p>
           </div>
 
           {/* Top Action Bar */}
@@ -350,7 +454,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
               href={deck.pdfSrc}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#C38A42] text-[#111614] hover:bg-[#d49b52] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E7E6D9]"
+              className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#C38A42] text-[#111614] hover:bg-[#d49b52] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E7E6D9]"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>OPEN ORIGINAL DECK</span>
@@ -359,39 +463,124 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
             <a
               href={deck.pdfSrc}
               download={deck.downloadFilename}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/50 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#C38A42]"
+              className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 text-xs font-sans font-semibold tracking-wide bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/50 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#C38A42]"
             >
               <Download className="w-3.5 h-3.5" />
               <span>DOWNLOAD PDF</span>
             </a>
           </div>
         </div>
+      </div>
 
-        {/* Team Attribution Banner */}
+      {/* Balanced 2x2 Executive Consulting Summary Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 border border-[#778568]/35 bg-[#111614]/80 divide-y lg:divide-y-0 lg:divide-x divide-[#778568]/30">
+        {/* LEFT COLUMN: A. THE CHALLENGE + B. KEY ANALYSIS */}
+        <div className="divide-y divide-[#778568]/30 flex flex-col justify-between">
+          {/* A. THE CHALLENGE */}
+          <div className="p-5 sm:p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] font-semibold">
+                A. THE CHALLENGE
+              </span>
+              {renderSlideCitations(deck.challenge.slides)}
+            </div>
+            <p className="font-sans text-sm sm:text-[15px] text-[#E7E6D9]/95 leading-[1.68]">
+              {deck.challenge.text}
+            </p>
+          </div>
+
+          {/* B. KEY ANALYSIS */}
+          <div className="p-5 sm:p-6 space-y-4 flex-1">
+            <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] font-semibold">
+              B. KEY ANALYSIS
+            </div>
+
+            <div className="space-y-4">
+              {deck.keyAnalysis.map((pt, idx) => (
+                <div key={idx} className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-sans text-sm font-semibold text-[#E7E6D9]">
+                        {pt.label}
+                      </span>
+                      {pt.isEstimateOrRecommendation && (
+                        <span className="font-mono text-[10px] text-[#C38A42] tracking-wider">
+                          · CASE ESTIMATE
+                        </span>
+                      )}
+                    </div>
+                    {renderSlideCitations(pt.slides)}
+                  </div>
+                  <p className="font-sans text-xs sm:text-sm text-[#A9AA9D] leading-relaxed">
+                    {pt.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: C. RECOMMENDATION + D. MY APPROACH */}
+        <div className="divide-y divide-[#778568]/30 flex flex-col justify-between">
+          {/* C. RECOMMENDATION */}
+          <div className="p-5 sm:p-6 space-y-4 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] font-semibold">
+                C. RECOMMENDATION
+              </span>
+              <span className="font-mono text-[10px] text-[#A9AA9D] tracking-[0.12em]">
+                PROPOSED DIRECTION
+              </span>
+            </div>
+
+            <ul className="space-y-4">
+              {deck.recommendations.map((rec, idx) => (
+                <li key={idx} className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-sans text-sm font-semibold text-[#E7E6D9]">
+                      • {rec.label}
+                    </span>
+                    {renderSlideCitations(rec.slides)}
+                  </div>
+                  <p className="font-sans text-xs sm:text-sm text-[#A9AA9D] leading-relaxed pl-3">
+                    {rec.detail}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* D. MY APPROACH */}
+          <div className="p-5 sm:p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] font-semibold">
+                D. MY APPROACH
+              </span>
+              {renderSlideCitations(deck.myApproach.slides)}
+            </div>
+            <p className="font-sans text-xs sm:text-sm text-[#E7E6D9]/90 leading-[1.68]">
+              {deck.myApproach.text}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Compact Single-Block Team Attribution & Analytical Caveat Strip */}
+      <div className="bg-[#111614]/85 border border-[#778568]/35 px-4 py-3.5 space-y-2">
         {deck.competitionAttribution && (
-          <div className="bg-[#111614]/90 border border-[#778568]/35 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#C38A42] tracking-wider">
-                <Users className="w-3.5 h-3.5" />
-                <span>
-                  {deck.competitionAttribution.organizer.toUpperCase()} ·{' '}
-                  {deck.competitionAttribution.event.toUpperCase()} TEAM SUBMISSION
-                </span>
-                <span>·</span>
-                <span className="text-[#E7E6D9]">
-                  TEAM: {deck.competitionAttribution.teamMembers.join(', ').toUpperCase()}
-                </span>
-              </div>
-              <p className="font-sans text-xs text-[#A9AA9D] leading-relaxed">
-                {deck.competitionAttribution.attributionNote}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#E7E6D9]">
+              <Users className="w-3.5 h-3.5 text-[#C38A42] shrink-0" />
+              <span>{deck.competitionAttribution.attributionNote}</span>
             </div>
 
             {deck.competitionAttribution.slideNumber && viewerState === 'verified' && (
               <button
                 type="button"
-                onClick={() => handleJumpToSlide(deck.competitionAttribution!.slideNumber!)}
-                className="self-start md:self-center shrink-0 px-2.5 py-1 bg-[#252F28] hover:bg-[#C38A42] text-[#E7E6D9] hover:text-[#111614] border border-[#778568]/45 font-mono text-[11px] transition-colors cursor-pointer"
+                onClick={() =>
+                  handleJumpToSlide(deck.competitionAttribution!.slideNumber!)
+                }
+                className="shrink-0 px-2 py-0.5 bg-[#252F28] hover:bg-[#C38A42] text-[#E7E6D9] hover:text-[#111614] border border-[#778568]/45 font-mono text-[10px] transition-colors cursor-pointer"
                 title={`Jump embedded PDF viewer to Slide ${deck.competitionAttribution.slideNumber}`}
               >
                 [Slide {deck.competitionAttribution.slideNumber}]
@@ -400,113 +589,17 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
           </div>
         )}
 
-        {/* Executive Overview & Estimates Notice */}
-        <p className="font-sans text-sm sm:text-base text-[#E7E6D9]/90 leading-relaxed">
-          {deck.summary}
-        </p>
-
         {deck.estimatesNotice && (
-          <div className="bg-[#111614]/70 border-l-2 border-[#C38A42] px-4 py-3 flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-[#C38A42] shrink-0 mt-0.5" />
-            <p className="font-mono text-[11px] text-[#A9AA9D] leading-relaxed">
-              {deck.estimatesNotice}
-            </p>
+          <div className="pt-2 border-t border-[#778568]/25 flex items-start gap-2 font-mono text-[11px] text-[#A9AA9D]">
+            <AlertCircle className="w-3.5 h-3.5 text-[#C38A42] shrink-0 mt-0.5" />
+            <span>{deck.estimatesNotice}</span>
           </div>
         )}
       </div>
 
-      {/* Source-Derived Case Breakdown Sections */}
-      <div className="space-y-6">
-        {deck.sections.map((section) => (
-          <div
-            key={section.id}
-            className="bg-[#111614]/80 border border-[#778568]/30 p-5 sm:p-6 space-y-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#778568]/25">
-              <div>
-                <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.15em] mb-1">
-                  {section.kicker}
-                </div>
-                <h5 className="font-serif text-2xl sm:text-3xl text-[#E7E6D9]">
-                  {section.heading}
-                </h5>
-              </div>
-
-              {section.slideRangeLabel && (
-                <span className="px-2.5 py-1 bg-[#252F28]/70 border border-[#778568]/40 font-mono text-[11px] text-[#E7E6D9]">
-                  SOURCE: {section.slideRangeLabel.toUpperCase()}
-                </span>
-              )}
-            </div>
-
-            {section.estimateDisclaimer && (
-              <div className="font-mono text-[11px] text-[#C38A42]/95 bg-[#252F28]/35 border border-[#C38A42]/30 px-3 py-2">
-                {section.estimateDisclaimer}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-4">
-              {section.points.map((pt, idx) => (
-                <div
-                  key={idx}
-                  className="bg-[#252F28]/30 border border-[#778568]/25 p-4 space-y-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-sans text-sm font-semibold text-[#E7E6D9]">
-                        {pt.label}
-                      </span>
-                      {pt.isEstimateOrRecommendation && (
-                        <span className="px-2 py-0.5 bg-[#111614] border border-[#C38A42]/45 font-mono text-[10px] text-[#C38A42] tracking-wider">
-                          CASE-ANALYSIS ESTIMATE / RECOMMENDATION
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Slide Number Citations */}
-                    {pt.slides && pt.slides.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {pt.slides.map((slideNum) =>
-                          viewerState === 'verified' ? (
-                            <button
-                              key={slideNum}
-                              type="button"
-                              onClick={() => handleJumpToSlide(slideNum)}
-                              className={`px-2 py-0.5 border font-mono text-[11px] transition-colors cursor-pointer ${
-                                currentPage === slideNum
-                                  ? 'bg-[#C38A42] text-[#111614] border-[#C38A42] font-semibold'
-                                  : 'bg-[#111614] hover:bg-[#C38A42] text-[#A9AA9D] hover:text-[#111614] border-[#778568]/40'
-                              }`}
-                              title={`Jump embedded PDF viewer to Slide ${slideNum}`}
-                            >
-                              [Slide {slideNum}]
-                            </button>
-                          ) : (
-                            <span
-                              key={slideNum}
-                              className="px-2 py-0.5 bg-[#111614] text-[#A9AA9D] border border-[#778568]/30 font-mono text-[11px]"
-                            >
-                              [Slide {slideNum}]
-                            </span>
-                          )
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="font-sans text-xs sm:text-sm text-[#A9AA9D] leading-relaxed">
-                    {pt.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Editable Individual Contribution Section — Hidden in Production Until Confirmed */}
       {(deck.individualContribution.isSupplied || isDevMode) && (
-        <div className="bg-[#111614] border border-dashed border-[#C38A42]/50 p-5 space-y-1.5">
+        <div className="bg-[#111614] border border-dashed border-[#C38A42]/50 p-4 space-y-1">
           <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[#C38A42] tracking-[0.14em]">
             <span>{deck.individualContribution.heading}</span>
             {!deck.individualContribution.isSupplied && (
@@ -515,7 +608,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
               </span>
             )}
           </div>
-          <p className="font-sans text-xs sm:text-sm text-[#E7E6D9]/90 leading-relaxed">
+          <p className="font-sans text-xs text-[#E7E6D9]/90 leading-relaxed">
             {deck.individualContribution.text}
           </p>
         </div>
@@ -558,7 +651,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage <= 1}
-                    className="px-2.5 py-1.5 text-xs font-mono text-[#E7E6D9] hover:text-[#C38A42] disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                    className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center px-2.5 py-1.5 text-xs font-mono text-[#E7E6D9] hover:text-[#C38A42] disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                     aria-label="Previous page"
                     title="Previous page"
                   >
@@ -572,7 +665,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.min(detectedPageCount, p + 1))}
                     disabled={currentPage >= detectedPageCount}
-                    className="px-2.5 py-1.5 text-xs font-mono text-[#E7E6D9] hover:text-[#C38A42] disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                    className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center px-2.5 py-1.5 text-xs font-mono text-[#E7E6D9] hover:text-[#C38A42] disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                     aria-label="Next page"
                     title="Next page"
                   >
@@ -585,7 +678,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
                 <button
                   type="button"
                   onClick={() => setShowDesktopPreview((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-sans font-semibold bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 transition-colors cursor-pointer"
+                  className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-sans font-semibold bg-[#252F28] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 transition-colors cursor-pointer"
                 >
                   {showDesktopPreview ? (
                     <>
@@ -605,7 +698,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
                 href={deck.pdfSrc}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-sans font-semibold bg-[#C38A42] text-[#111614] hover:bg-[#d49b52] transition-colors"
+                className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-sans font-semibold bg-[#C38A42] text-[#111614] hover:bg-[#d49b52] transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>OPEN ORIGINAL DECK</span>
@@ -614,7 +707,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
               <a
                 href={deck.pdfSrc}
                 download={deck.downloadFilename}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 transition-colors"
+                className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-sans font-semibold bg-[#111614] text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/45 transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>DOWNLOAD PDF</span>
@@ -634,7 +727,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
                     key={pageNum}
                     type="button"
                     onClick={() => setCurrentPage(pageNum)}
-                    className={`px-2 py-1 font-mono text-[11px] border transition-colors cursor-pointer ${
+                    className={`min-w-[36px] min-h-[36px] px-2 py-1 font-mono text-[11px] border transition-colors cursor-pointer ${
                       currentPage === pageNum
                         ? 'bg-[#C38A42] text-[#111614] border-[#C38A42] font-semibold'
                         : 'bg-[#252F28]/40 text-[#A9AA9D] border-[#778568]/35 hover:text-[#E7E6D9]'
@@ -690,12 +783,12 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
                   </div>
 
                   {/* Bottom Page Navigation Bar for Easy Slide Stepping */}
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                       disabled={currentPage <= 1}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono text-[#E7E6D9] bg-[#252F28]/60 hover:bg-[#C38A42] hover:text-[#111614] border border-[#778568]/45 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                      className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono text-[#E7E6D9] bg-[#252F28]/60 hover:bg-[#C38A42] hover:text-[#111614] border border-[#778568]/45 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="w-4 h-4" />
                       <span>PREVIOUS PAGE</span>
@@ -710,7 +803,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
                       type="button"
                       onClick={() => setCurrentPage((p) => Math.min(detectedPageCount, p + 1))}
                       disabled={currentPage >= detectedPageCount}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono text-[#E7E6D9] bg-[#252F28]/60 hover:bg-[#C38A42] hover:text-[#111614] border border-[#778568]/45 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                      className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono text-[#E7E6D9] bg-[#252F28]/60 hover:bg-[#C38A42] hover:text-[#111614] border border-[#778568]/45 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                     >
                       <span>NEXT PAGE</span>
                       <ChevronRight className="w-4 h-4" />
@@ -783,21 +876,21 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
       </div>
 
       {/* =====================================================================
-          MOBILE PDF ACCESS FALLBACK (<768px)
-          Retains reliable Open PDF / Download PDF fallback on mobile screens
+          MOBILE & TABLET PORTRAIT PDF ACCESS FALLBACK (<1024px)
+          Retains reliable Open PDF / Download PDF fallback on mobile & portrait tablet screens
       ====================================================================== */}
-      <div className="md:hidden bg-[#111614] border border-[#778568]/45 p-5 space-y-4">
+      <div className="lg:hidden bg-[#111614] border border-[#778568]/45 p-5 space-y-4">
         <div className="flex items-start gap-3">
           <FileText className="w-5 h-5 text-[#C38A42] shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#C38A42] tracking-wider uppercase">
-              <span>MOBILE PRESENTATION ACCESS · ORIGINAL PDF DECK</span>
+              <span>DIRECT PRESENTATION ACCESS · ORIGINAL PDF DECK</span>
               {viewerState === 'verified' && detectedPageCount > 0 && (
                 <span className="text-[#E7E6D9]">({detectedPageCount} SLIDES)</span>
               )}
             </div>
             <p className="font-sans text-xs text-[#A9AA9D] leading-relaxed">
-              To preserve full slide legibility without forcing a small embedded frame on mobile screens, open or download the untouched original presentation PDF directly:
+              For full-screen slide legibility on mobile and portrait tablet screens, open or download the untouched original presentation PDF directly:
             </p>
           </div>
         </div>
@@ -807,7 +900,7 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
             href={deck.pdfSrc}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-sans font-semibold tracking-wide bg-[#C38A42] text-[#111614] hover:bg-[#d49b52] transition-colors"
+            className="min-h-[46px] w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-sans font-semibold tracking-wide bg-[#C38A42] text-[#111614] hover:bg-[#d49b52] transition-colors"
           >
             <ExternalLink className="w-4 h-4" />
             <span>OPEN ORIGINAL DECK</span>
@@ -816,20 +909,13 @@ export function PdfDossierCard({ deck }: PdfDossierCardProps) {
           <a
             href={deck.pdfSrc}
             download={deck.downloadFilename}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-sans font-semibold tracking-wide bg-[#252F28] text-[#E7E6D9] border border-[#778568]/50 transition-colors"
+            className="min-h-[46px] w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-sans font-semibold tracking-wide bg-[#252F28] text-[#E7E6D9] border border-[#778568]/50 transition-colors"
           >
             <Download className="w-4 h-4" />
             <span>DOWNLOAD PDF</span>
           </a>
         </div>
       </div>
-
-      {/* Footer Metadata & Scope Notes */}
-      <ul className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#778568]/25 text-[11px] font-mono text-[#A9AA9D]">
-        {deck.scopeNotes.map((note, idx) => (
-          <li key={idx}>{note}</li>
-        ))}
-      </ul>
     </article>
   );
 }
