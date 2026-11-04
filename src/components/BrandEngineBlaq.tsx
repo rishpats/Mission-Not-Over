@@ -640,7 +640,7 @@ export function BrandEngineBlaq() {
     BLAQ_WATER_DATA.instagramCreativesCandidates
   );
 
-  const { verifiedItems: verifiedLinkedinItems, hasChecked: checkedLinkedin } =
+  const { verifiedItems: verifiedLinkedinItems } =
     useVerifiedImageAssets<BlaqLinkedinItem>(
       BLAQ_WATER_DATA.linkedinSamplesCandidates
     );
@@ -870,34 +870,22 @@ export function BrandEngineBlaq() {
       )}
 
       {/* ===================================================================
-          5. LINKEDIN CONTENT (li-01.png & li-02.png · Hidden in Production if Missing)
+          5. LINKEDIN WORK (li-01.png & li-02.png · Hidden if Both Unavailable)
       =================================================================== */}
-      {(verifiedLinkedinItems.length > 0 || isDevMode) && (
+      {verifiedLinkedinItems.length > 0 && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#778568]/25">
-            <div>
-              <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] mb-1">
-                PROFESSIONAL CHANNEL EXECUTION · LINKEDIN
-              </div>
-              <h4 className="font-serif text-3xl sm:text-4xl text-[#E7E6D9]">
-                LinkedIn Content
-              </h4>
-            </div>
-            <span className="font-mono text-[11px] text-[#A9AA9D] tracking-[0.14em]">
-              {verifiedLinkedinItems.length > 0
-                ? `${verifiedLinkedinItems.length} SUPPLIED PNG SAMPLES`
-                : 'AUTO-HIDDEN IN PRODUCTION WHEN EMPTY'}
-            </span>
+          <div className="pb-4 border-b border-[#778568]/25">
+            <h4 className="font-serif text-3xl sm:text-4xl text-[#E7E6D9] tracking-tight">
+              LINKEDIN WORK
+            </h4>
           </div>
 
-          {verifiedLinkedinItems.length > 0 ? (
-            <div className="space-y-6">
-              {verifiedLinkedinItems.map((item, idx) => (
-                <article
-                  key={item.id}
-                  className="bg-[#252F28]/35 border border-[#778568]/35 p-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-                >
-                  <div className="lg:col-span-7 bg-[#111614] border border-[#778568]/30 p-4 flex items-center justify-center relative min-h-[260px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-start">
+            {verifiedLinkedinItems.map((item, idx) => {
+              const hasCaption = Boolean(item.caption && item.caption.trim().length > 0);
+              return (
+                <figure key={item.id} className="space-y-3 group">
+                  <div className="relative bg-[#111614] border border-[#778568]/35 p-4 sm:p-6 h-[420px] sm:h-[480px] flex items-center justify-center overflow-hidden">
                     <button
                       type="button"
                       onClick={() =>
@@ -906,7 +894,7 @@ export function BrandEngineBlaq() {
                           index: idx,
                         })
                       }
-                      aria-label={`Open ${item.title} in full-screen view`}
+                      aria-label={`Open LinkedIn post ${idx + 1} in fullscreen lightbox`}
                       className="w-full h-full flex items-center justify-center cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                     >
                       <img
@@ -914,7 +902,7 @@ export function BrandEngineBlaq() {
                         alt={item.title}
                         loading="lazy"
                         referrerPolicy="no-referrer"
-                        className="max-h-[380px] w-auto max-w-full object-contain"
+                        className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
                       />
                     </button>
 
@@ -926,55 +914,23 @@ export function BrandEngineBlaq() {
                           index: idx,
                         })
                       }
-                      className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-sans font-semibold bg-[#111614]/90 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40"
+                      aria-label={`Inspect LinkedIn post ${idx + 1} in fullscreen`}
+                      className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-sans font-semibold bg-[#111614]/90 text-[#E7E6D9] hover:text-[#C38A42] border border-[#778568]/40 transition-colors focus-visible:outline-2 focus-visible:outline-[#C38A42]"
                     >
                       <Maximize2 className="w-3.5 h-3.5" />
-                      <span>Full-Screen View</span>
+                      <span>Fullscreen</span>
                     </button>
                   </div>
 
-                  <div className="lg:col-span-5 space-y-4">
-                    <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em]">
-                      LINKEDIN SAMPLE {String(idx + 1).padStart(2, '0')}
-                    </div>
-                    <h5 className="font-serif text-2xl sm:text-3xl text-[#E7E6D9]">
-                      {item.title}
-                    </h5>
-                    <p className="font-sans text-sm text-[#E7E6D9]/90 leading-relaxed">
+                  {hasCaption && (
+                    <figcaption className="font-sans text-xs sm:text-sm text-[#A9AA9D] leading-relaxed">
                       {item.caption}
-                    </p>
-                    {item.purpose && (
-                      <div className="pt-3 border-t border-[#778568]/25">
-                        <div className="font-mono text-[10px] text-[#A9AA9D] tracking-[0.14em] mb-1">
-                          PURPOSE OF CONTENT
-                        </div>
-                        <p className="font-sans text-xs text-[#A9AA9D] leading-relaxed">
-                          {item.purpose}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            isDevMode &&
-            checkedLinkedin && (
-              <div className="bg-[#111614] border border-[#778568]/35 p-6 font-sans text-xs text-[#A9AA9D] space-y-2">
-                <div className="font-mono text-[#C38A42] tracking-wider">
-                  DEVELOPMENT ASSET GUIDE · LINKEDIN CONTENT (AUTO-HIDDEN IN PRODUCTION IF MISSING)
-                </div>
-                <p>
-                  Upload your LinkedIn PNG files to{' '}
-                  <code className="font-mono text-[#E7E6D9]">
-                    public/assets/blaq-water/linkedin/li-01.png
-                  </code>{' '}
-                  and{' '}
-                  <code className="font-mono text-[#E7E6D9]">li-02.png</code>.
-                </p>
-              </div>
-            )
-          )}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            })}
+          </div>
         </div>
       )}
 

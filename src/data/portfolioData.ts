@@ -24,15 +24,47 @@ export interface MediaAssetItem {
   isOptional?: boolean;
 }
 
+export interface CaseStudyBulletPoint {
+  label: string;
+  detail: string;
+  slides?: number[];
+  isEstimateOrRecommendation?: boolean;
+}
+
+export interface CaseStudySectionBlock {
+  id: string;
+  kicker: string;
+  heading: string;
+  slideRangeLabel?: string;
+  estimateDisclaimer?: string;
+  points: CaseStudyBulletPoint[];
+}
+
 export interface CaseStudyPdfItem {
   id: string;
   code: string;
   organization: string;
   proposalTitle: string;
   statusLabel: string;
+  competitionAttribution?: {
+    event: string;
+    organizer: string;
+    teamMembers: string[];
+    attributionNote: string;
+    slideNumber?: number;
+  };
   summary: string;
+  estimatesNotice?: string;
+  sections: CaseStudySectionBlock[];
   scopeNotes: string[];
+  individualContribution: {
+    isSupplied: boolean;
+    heading: string;
+    text: string;
+  };
   pdfSrc: string;
+  downloadFilename: string;
+  pageCount?: number;
 }
 
 export interface ChallengeScenario {
@@ -298,23 +330,22 @@ export const BLAQ_WATER_DATA = {
     },
   ] satisfies MediaAssetItem[],
   /**
-   * 4. LINKEDIN CONTENT (PNG)
-   * Connects /assets/blaq-water/linkedin/li-01.png and li-02.png.
-   * Automatically hidden in production if the files are missing.
+   * 4. LINKEDIN WORK (PNG)
+   * Connects /assets/blaq-water/linkedin/li-01.png and li-02.png under a single shared heading (LINKEDIN WORK).
+   * Captions are optional and editable; leave caption as '' to display cleanly without extra caption text.
+   * Entire section is automatically hidden if both images are unavailable.
    */
   linkedinSamplesCandidates: [
     {
       id: 'blaq-li-01',
-      title: 'LinkedIn Content Sample 01',
-      caption: 'LinkedIn brand communication and positioning post.',
-      purpose: 'Brand positioning and professional audience communication on LinkedIn.',
+      title: 'LINKEDIN WORK · 01',
+      caption: '',
       src: '/assets/blaq-water/linkedin/li-01.png',
     },
     {
       id: 'blaq-li-02',
-      title: 'LinkedIn Content Sample 02',
-      caption: 'LinkedIn visual post and editorial copy execution.',
-      purpose: 'Product education and brand storytelling for LinkedIn followers.',
+      title: 'LINKEDIN WORK · 02',
+      caption: '',
       src: '/assets/blaq-water/linkedin/li-02.png',
     },
   ] satisfies BlaqLinkedinItem[],
@@ -523,33 +554,231 @@ export const THESIS_OS_DATA = {
 export const CASE_STUDY_DECKS: CaseStudyPdfItem[] = [
   {
     id: 'ep-biocomposites',
-    code: 'CASE PROPOSAL 01',
+    code: 'CASE COMPETITION SHOWCASE 01',
     organization: 'EP Biocomposites',
-    proposalTitle: 'Strategic & Operational Case Proposal (Original Deck)',
-    statusLabel: 'Independent Case Study Proposal · Based on Original Presentation',
+    proposalTitle: 'THE BUSINESS UNDER THE NUMBERS',
+    statusLabel: 'CASE COMPETITION PROPOSAL · NOT COMPANY IMPLEMENTATION',
+    competitionAttribution: {
+      event: 'Case Consilium ~2026',
+      organizer: 'BGCC (BITS Goa Consulting Club)',
+      teamMembers: ['Shahjad', 'Rishit', 'Amit', 'Naksh'],
+      attributionNote:
+        'Prepared collaboratively as a BGCC Case Consilium team submission (Shahjad, Rishit, Amit, Naksh). The problem analysis, modelling, and strategic recommendations represent joint team work and are not attributed solely to Rishit Pathania.',
+      slideNumber: 1,
+    },
     summary:
-      'An independent strategic analysis and proposal prepared as an original presentation deck examining EP Biocomposites. Presented strictly as a case proposal—not claiming adoption or implementation by the company.',
-    scopeNotes: [
-      'Source Material: Original presentation deck (/assets/pdfs/ep-biocomposites-deck.pdf)',
-      'Nature of Work: Analytical case study and strategic proposal',
-      'Mobile Support: Includes direct Open PDF and Download PDF fallbacks for mobile browsers',
+      'A 14-slide BGCC Case Consilium team presentation analyzing EP Biocomposites Limited (EPBL) and proposing a working-capital-conscious private-market expansion roadmap across Maharashtra, Karnataka, and Goa. All market sizing (TAM/SAM/SOM), Monte Carlo percentiles, scorecard ratings, and financial scenarios are student case-analysis estimates and proposed recommendations—not realised company outcomes or internal EPBL adoption.',
+    estimatesNotice:
+      'ANALYTICAL NOTICE: All TAM/SAM/SOM figures, Monte Carlo simulation outputs (P10/P50/P90), weighted decision scores, and financial scenario targets cited below are case-competition estimates and proposed team recommendations derived from the presentation—not realised company outcomes.',
+    sections: [
+      {
+        id: 'ep-problem',
+        kicker: '01 · SOURCE-DERIVED PROBLEM STATEMENT',
+        heading: 'Growth Constrained by Slow Institutional Cash Cycles Rather Than Demand',
+        slideRangeLabel: 'Slide 2',
+        points: [
+          {
+            label: 'Working-Capital Bottleneck Over Demand Shortage',
+            detail:
+              'The presentation identifies that EPBL’s DRDO-backed decentralized sanitation model is cash-cycle limited rather than demand-limited: long government/PSU receivable cycles lock up working capital and restrict self-funded reinvestment.',
+            slides: [2],
+          },
+          {
+            label: 'Reported FY26 Financial Base Cited in Deck',
+            detail:
+              'Cites an FY26 financial baseline of ₹11.7 Cr revenue, ₹12.0 Cr net worth, ₹0.92 Cr PAT (-7.9% margin change), 14% ROI, 16% ROCE, and 316.83 debtor days—motivating a strategic pivot toward faster-paying private commercial, residential, and hospitality segments in Tier-2/3 markets.',
+            slides: [2],
+          },
+        ],
+      },
+      {
+        id: 'ep-analysis',
+        kicker: '02 · SEGMENTATION, PRIMARY RESEARCH & CASE-ANALYSIS MODELLING',
+        heading: 'Targeting Compelled Private Buyers & Quantifying Compliance-Driven Variance',
+        slideRangeLabel: 'Slides 3, 7, 9, 10',
+        estimateDisclaimer:
+          'Segment scores, survey takeaways, and Monte Carlo percentiles below are case-analysis decision aids and simulation estimates.',
+        points: [
+          {
+            label: 'Compelled Private Buyer Segmentation (Decision-Aid Matrix)',
+            detail:
+              'Evaluates three private segments across Maharashtra, Karnataka, and Goa using a weighted decision-aid rubric (Regulatory Compulsion 30%, EPBL Fit 25%, Margin/Price Potential 20%, Repeatability 15%, Sales Cycle Speed 10%): (1) Mid-size residential developers (20–500 unit projects; ₹5L–₹50L ticket; RERA & IGBC/GRIHA FSI/FAR triggers; score 4.05), (2) Coastal hospitality operators (₹5L–₹2.5 Cr ticket; CRZ zero-discharge mandates & water reuse ROI; score 4.05), and (3) Educational & healthcare campuses (>10 KLD wastewater; ₹5L–₹30L ticket; CTE/CTO renewals; score 3.30).',
+            slides: [3],
+            isEstimateOrRecommendation: true,
+          },
+          {
+            label: 'Primary Research — MEP Expert Consultation & Sanitation Survey',
+            detail:
+              'Combines an industry interview with an Asst. Garrison Engineer (MES) showing that "approved make lists" (3–5 brands) gate contractor selection and GRIHA norms act as a compliance wedge, alongside a primary sanitation survey showing 81% reliance on municipal sewers (40.6%) or septic tanks (40.6%), low bio-digester awareness (44% hearing of it for the first time), certification as the primary trust trigger, and 90.6% stated willingness-to-pay at ≤₹2L.',
+            slides: [7, 9],
+          },
+          {
+            label: 'Case-Analysis Monte Carlo Simulation & Sensitivity Tornado',
+            detail:
+              'Models 10,000 simulated market scenarios for proposed Year-3 SOM—estimating a P10 Bear Case of ₹7.05 Cr, a P50 Base Case of ₹9.05 Cr, and a P90 Bull Case of ₹11.45 Cr against a ₹9.4 Cr planning threshold—while Spearman rank correlation identifies STP-Trigger Share (+0.669) and Residential Average Ticket (+0.520) as the top variance drivers.',
+            slides: [10],
+            isEstimateOrRecommendation: true,
+          },
+        ],
+      },
+      {
+        id: 'ep-recommendations',
+        kicker: '03 · PROPOSED TEAM RECOMMENDATIONS & CASE-ANALYSIS TARGETS',
+        heading: '3-Phase GTM Roadmap, Working-Capital Controls & Technology Diversification',
+        slideRangeLabel: 'Slides 4, 5, 6, 8, 11, 12',
+        estimateDisclaimer:
+          'All TAM/SAM/SOM figures, rollout gates, and ROI calculator scenarios below represent proposed competition recommendations and case-analysis estimates.',
+        points: [
+          {
+            label: 'Proposed Market Sizing & 3-Year GTM Motion (Specify → Prove → Replicate → Scale)',
+            detail:
+              'Estimates a ₹820 Cr TAM and ₹195.5 Cr bottom-up SAM across Goa, Maharashtra, and Karnataka (77% Residential, 21% Hospitality, 2% Education), proposing a Year-3 SOM target of ₹9.0–9.8 Cr (converging top-down 4.5%–5% SAM capture of ₹8.8–9.8 Cr with bottom-up sales capacity of ≈₹9.0 Cr) executed across Phase 1 (Months 1–12: Goa/Nashik/Chakan; 5–8 EPC partners; ≥20 specifiers), Phase 2 (Months 13–24: Kolhapur/Baramati/Hubballi/Mysuru; 15–20 partners; ≥35% partner pipeline), and Phase 3 (Months 25–36: Mangaluru/Udupi & regional scale).',
+            slides: [4, 11],
+            isEstimateOrRecommendation: true,
+          },
+          {
+            label: 'Proposed Risk Mitigation & Working-Capital Guardrails',
+            detail:
+              'Recommends winning specifications upstream across 30–40 specifiers, maintaining a ≥35% gross margin floor, capping EPC partner commissions at 6–8% (10% max), and protecting cash flow via 25/25/25/25 milestone billing, 20–30% customer advances, and invoice discounting for receivables exceeding 120 days.',
+            slides: [5],
+            isEstimateOrRecommendation: true,
+          },
+          {
+            label: 'Proposed Portfolio Expansion Scorecard & Green Rating ROI Calculator',
+            detail:
+              'Evaluates adjacent technologies via a weighted scorecard—recommending Electrocoagulation (83/100) for near-term commercialisation in 5–25 KLD SME industrial ETP pre-treatment, IoT Monitoring + Compliance (80/100) as a recurring SaaS/sensor layer, and Cold Plasma–Ozone (77/100) as the strongest strategic fit for 10–100 KLD STP water reuse—supported by an illustrative Green Rating & FAR Bonus ROI Calculator (Scenario 1: +₹1.00 Cr OPEX savings edge; Scenario 2: +₹3.40 Cr FAR Tier-Jump edge under Maharashtra UDCPR FSI rules).',
+            slides: [6, 8, 12],
+            isEstimateOrRecommendation: true,
+          },
+        ],
+      },
     ],
-    pdfSrc: '/assets/pdfs/ep-biocomposites-deck.pdf',
+    scopeNotes: [
+      'Original Asset Path: /assets/case-decks/ep-biocomposites.pdf (14 Slides · Audited & Referenced on Slides 13–14)',
+      'Team Attribution: BGCC Case Consilium ~2026 Team Work (Shahjad, Rishit, Amit, Naksh) [Slide 1]',
+      'Status Framing: Case Competition Proposal · Not Company Implementation',
+    ],
+    individualContribution: {
+      isSupplied: false,
+      heading: 'INDIVIDUAL CONTRIBUTION (HIDDEN UNTIL CONFIRMED)',
+      text: '[Editable in src/data/portfolioData.ts: Add your confirmed individual contribution to the EP Biocomposites BGCC Case Consilium deck and set isSupplied: true to display]',
+    },
+    pdfSrc: '/assets/case-decks/ep-biocomposites.pdf',
+    downloadFilename: 'ep-biocomposites.pdf',
   },
   {
     id: 'fancode',
-    code: 'CASE PROPOSAL 02',
+    code: 'CASE COMPETITION SHOWCASE 02',
     organization: 'FanCode',
-    proposalTitle: 'Product & Growth Case Proposal (Original Deck)',
-    statusLabel: 'Independent Case Study Proposal · Based on Original Presentation',
+    proposalTitle: 'TURNING VIEWERS INTO FANS',
+    statusLabel: 'CASE COMPETITION PROPOSAL · NOT COMPANY IMPLEMENTATION',
+    competitionAttribution: {
+      event: 'Case Consilium 2026',
+      organizer: 'Case Consilium',
+      teamMembers: ['Naksh', 'Shahjad', 'Amit', 'Rishit'],
+      attributionNote:
+        'Prepared collaboratively as a Case Consilium 2026 team submission (Naksh, Shahjad, Amit, Rishit). The problem analysis, modelling, and proposed product/marketing recommendations represent joint team work and are not attributed solely to Rishit Pathania.',
+      slideNumber: 1,
+    },
     summary:
-      'An independent product and user-journey case study prepared as an original presentation deck for FanCode. Presented strictly as a proposed framework—not claiming internal implementation by FanCode.',
-    scopeNotes: [
-      'Source Material: Original presentation deck (/assets/pdfs/fancode-deck.pdf)',
-      'Nature of Work: Product teardown and proposed feature/engagement deck',
-      'Mobile Support: Includes direct Open PDF and Download PDF fallbacks for mobile browsers',
+      'A Case Consilium 2026 team presentation examining how FanCode can convert episodic ATP tennis viewers into repeat platform fans and ₹399 Season Pass subscribers across its 240M registered user base. All CAC/LTV calculations, pricing tiers, retention gates, budget allocations, and Markov-chain projections are case-analysis estimates and proposed competition recommendations—not realised company outcomes or internal FanCode implementation.',
+    estimatesNotice:
+      'ANALYTICAL NOTICE: All pricing bands, LTV:CAC ratios (5.72x at ₹175 midpoint CAC), ₹25 Cr budget allocations, 90-day contribution sensitivity figures, and 100,000-user Markov-chain projections cited below are case-competition estimates and proposed team recommendations—not realised company outcomes.',
+    sections: [
+      {
+        id: 'fc-problem',
+        kicker: '01 · SOURCE-DERIVED PROBLEM STATEMENT',
+        heading: 'Converting Episodic ATP Attention Into a Continuous FanCode Relationship',
+        slideRangeLabel: 'Slides 2, 3, 9',
+        points: [
+          {
+            label: 'Episodic Attention & Narrow Core Reach Across 240M Registered Users',
+            detail:
+              'While FanCode has 240M registered users, ATP tennis reaches only a narrow core on ordinary weeks (10% non-core crossover audience), even though Masters events scheduled in India-friendly time windows see a +50% viewership uplift (~1.5x Marquee Attention Multiple) while 1 AM IST matches lose live appointment value.',
+            slides: [2, 3, 4],
+          },
+          {
+            label: 'Inefficient Always-On Spend & Single-Match CAC Drag',
+            detail:
+              'The presentation diagnoses that continuous off-week performance ads waste budget on cold audiences and ignore zero-cost cross-selling to existing multi-sport subscribers—noting in the case problem framing that 68% of paid spend on single-match buyers fails the ₹150–₹200 target CAC ceiling.',
+            slides: [2, 9],
+          },
+        ],
+      },
+      {
+        id: 'fc-analysis',
+        kicker: '02 · AUDIENCE PSYCHOLOGY, PRIMARY RESEARCH & RETENTION MODELLING',
+        heading: 'Five Sports Psychologies, Primary Survey (n = 113) & 90-Day Contribution Sensitivity',
+        slideRangeLabel: 'Slides 3, 4, 12, 13, 14',
+        estimateDisclaimer:
+          'Persona mappings, 90-day contribution surfaces, and 12-month Markov-chain cohort transitions below are case-analysis models and illustrative assumptions.',
+        points: [
+          {
+            label: 'Five Cross-Sport Behavioural Personas & Tennis Affinity Clusters',
+            detail:
+              'Maps existing FanCode sports motivations into five ATP entry points: (1) Rivalry Obsessive (F1/MotoGP → 1v1 rivalry & No. 1 race), (2) Personality Tactician (Football → player drama & comebacks), (3) Stats Obsessive (Cricket → H2H, rankings & predictions), (4) Competitive Gamer (Esports → ATP as a ranked ladder), and (5) Cultural Moment Watcher (Multisport/Casual → Finals & social buzz), paired with a Tennis Affinity Index across Delhi, Mumbai, Bengaluru, and Chennai.',
+            slides: [3, 4],
+            isEstimateOrRecommendation: true,
+          },
+          {
+            label: 'Primary Research — Sports Media Interview & 113-Respondent Survey',
+            detail:
+              'Combines an expert interview with a Sports Media & Content Professional (highlighting cricket as a discovery bridge and creator-led human storytelling) with a 113-respondent primary survey showing 96.5% watch live sports at least a few times a month and 38.1% already watch tennis, but only 8.8% regularly follow ATP/WTA—with important tournaments (61.1%), star players (55.8%), and exciting storylines (51.3%) outranking price (25.7%) as hooks outside Grand Slams.',
+            slides: [12, 13],
+          },
+          {
+            label: 'Case-Analysis 90-Day Contribution Sensitivity & 12-Month Markov-Chain Model',
+            detail:
+              'Models a 90-day contribution surface across Match Pass repeat rate (62.5% base) and Season conversion (10% base, generating ~₹172 per acquired user), alongside a 12-month Markov-chain cohort simulation of 100,000 acquired users estimating 49,655 12-month retained users (49.7%) and a 1.73x Contribution/CAC ratio (2.37x Revenue/CAC).',
+            slides: [14],
+            isEstimateOrRecommendation: true,
+          },
+        ],
+      },
+      {
+        id: 'fc-recommendations',
+        kicker: '03 · PROPOSED TEAM RECOMMENDATIONS & CASE-ANALYSIS TARGETS',
+        heading: 'Event-Value Price Ladder, FanCode Wallet, Habit Loops & Moment-Led Spend',
+        slideRangeLabel: 'Slides 5, 6, 7, 8, 9, 10, 11',
+        estimateDisclaimer:
+          'All pricing tiers, wallet credit rules, retention scale gates, and budget reallocation rules below represent proposed competition recommendations.',
+        points: [
+          {
+            label: 'Proposed Event Value Score (EVS) Price Ladder & FanCode Credit Wallet',
+            detail:
+              'Proposes scoring ATP events via EVS (Tier 35% + Player Appeal 35% + Match Stakes 30%) with a timing modifier (100% prime time down to 70–80% at 1 AM IST) across a tiered ladder—Match Pass (₹29–49), Match Rental (₹49–69), ATP 250 (₹59–79), ATP 500 (₹79–99), Masters 1000 (₹119–149), ATP Finals (₹149–199), Player Pass (₹199–249), Rivalry Pass (₹249–300), and Season Pass Anchor (₹399)—paired with a FanCode Wallet returning 25% credits on the 1st–3rd purchases (capped at ₹100) redeemable toward the ₹399 Season Pass (modelled at ₹1,002 4-year contribution LTV or 5.72x LTV:CAC at ₹175 CAC).',
+            slides: [5, 6],
+            isEstimateOrRecommendation: true,
+          },
+          {
+            label: 'Proposed ATP Retention Engine, Product Habit Surfaces & "The 1AM Club"',
+            detail:
+              'Designs lifecycle interventions across Active (0–30d), At-Risk (14–30d), Lapsed (31–120d), and Archived (121+d) cohorts with Test-Before-Scale holdout gates (Revenge Rematch ≥12% lift, Streaks ≥35% adoption, Player Pass ≥8% purchase, Cross-Sport bundle ≥10% attach, Insider +2–3pp renewal), embedded across 5 product surfaces (Dynamic Homepage, Match Page context, ATP Hub, Player Follow, Next-Story CRM) plus "The 1AM Club" community recognition for late-night viewers.',
+            slides: [7, 8],
+            isEstimateOrRecommendation: true,
+          },
+          {
+            label: 'Proposed ₹25 Cr Moment-Led Marketing Allocation & Reallocation Switchboard',
+            detail:
+              'Recommends shifting to a moment-led media mix (30% Spike-timed performance, 20% Owned CRM/in-app, 20% Creator/affiliate, 15% Publisher/contests, 10% Brand/narrative, 5% Measurement/holdouts) anchored on a ring-fenced ₹25 Cr season budget (estimating 1.43M baseline acquisitions at ₹175 CAC and 1.79M illustrative upside at ₹140 CAC) governed by automated CAC stress-test and cannibalization guardrails.',
+            slides: [9, 10, 11],
+            isEstimateOrRecommendation: true,
+          },
+        ],
+      },
     ],
-    pdfSrc: '/assets/pdfs/fancode-deck.pdf',
+    scopeNotes: [
+      'Original Asset Path: /assets/case-decks/fancode.pdf (Page count detected automatically via PDF.js)',
+      'Team Attribution: Case Consilium 2026 Team Work (Naksh, Shahjad, Amit, Rishit) [Slide 1]',
+      'Status Framing: Case Competition Proposal · Not Company Implementation',
+    ],
+    individualContribution: {
+      isSupplied: false,
+      heading: 'INDIVIDUAL CONTRIBUTION (HIDDEN UNTIL CONFIRMED)',
+      text: '[Editable in src/data/portfolioData.ts: Add your confirmed individual contribution to the FanCode case competition deck and set isSupplied: true to display]',
+    },
+    pdfSrc: '/assets/case-decks/fancode.pdf',
+    downloadFilename: 'fancode.pdf',
   },
 ];
 

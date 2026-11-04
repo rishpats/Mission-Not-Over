@@ -153,21 +153,21 @@ function PortfolioShell() {
             {/* 4A. ThesisOS — IN PROGRESS Product Walkthrough & Capability Breakdown */}
             <ThesisOsWalkthrough />
 
-            {/* 4B. EP Biocomposites & FanCode Case Study Presentation Decks */}
-            <div className="space-y-6">
+            {/* 4B. EP Biocomposites & FanCode Case Competition Showcases */}
+            <div className="space-y-8">
               <div>
                 <div className="font-mono text-[11px] text-[#C38A42] tracking-[0.16em] mb-1.5">
-                  ORIGINAL PRESENTATION DECKS · CASE PROPOSALS
+                  ORIGINAL CASE COMPETITION PRESENTATIONS · CASE PROPOSALS
                 </div>
                 <h3 className="font-serif text-3xl sm:text-4xl text-[#E7E6D9]">
-                  EP Biocomposites & FanCode Case Studies
+                  Case Competition Showcases — EP Biocomposites & FanCode
                 </h3>
-                <p className="font-sans text-sm text-[#A9AA9D] mt-1">
-                  Independent case proposals based on original presentation decks. Mobile and desktop PDF fallbacks included.
+                <p className="font-sans text-sm text-[#A9AA9D] mt-1 max-w-3xl">
+                  Two separate editorial showcases connecting the original competition presentation decks. All analytical figures, market sizing, and recommendations are presented strictly as case competition proposals rather than company implementation.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-10">
                 {CASE_STUDY_DECKS.map((deck) => (
                   <PdfDossierCard key={deck.id} deck={deck} />
                 ))}
